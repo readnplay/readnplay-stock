@@ -15,7 +15,7 @@ http.createServer(async (req, res) => {
       return await mod.default(req, res);
     }
     const f = url.pathname === '/' ? 'index.html' : path.basename(url.pathname);
-    res.setHeader('Content-Type', f.endsWith('.html') ? 'text/html; charset=utf-8' : 'text/plain; charset=utf-8');
+    res.setHeader('Content-Type', f.endsWith('.html') ? 'text/html; charset=utf-8' : f.endsWith('.js') ? 'text/javascript; charset=utf-8' : 'text/plain; charset=utf-8');
     res.end(await fs.readFile(path.join(root, f)));
   } catch (e) { console.error(e); if (!res.headersSent) res.statusCode = e.code === 'ENOENT' ? 404 : 500; res.end(String(e.message)); }
 }).listen(+process.env.PORT || 3210, '127.0.0.1', () => console.log('ready'));

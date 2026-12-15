@@ -21,17 +21,19 @@ const SCHEMA = [
   `create table if not exists items(
     id text primary key, product text not null, stage text not null check (stage in ('raw','done')),
     name text not null, col text not null default '', unit text not null default '개', color text not null default '',
-    reorder int, hint text not null default '', sort int not null default 0, active boolean not null default true)`,
+    reorder int, full_qty int, hint text not null default '', sort int not null default 0, active boolean not null default true)`,
   `create table if not exists photos(
     id text primary key, at timestamptz not null default now(), who text not null, product text not null default '',
     stage text not null default '', mode text not null, pages jsonb not null default '[]', result jsonb, saved boolean not null default false)`,
   `create table if not exists photo_files(photo_id text not null references photos(id), n int not null, data bytea not null, primary key(photo_id, n))`,
   `create table if not exists counts(
-    id bigserial primary key, item_id text not null references items(id), qty int not null check (qty >= 0), who text not null,
+    id bigserial primary key, item_id text not null references items(id), qty int check (qty >= 0), pct int check (pct between 0 and 100), who text not null,
     at timestamptz not null default now(), source text not null, photo_id text, ai_qty int, verified boolean not null default true,
-    note text not null default '')`,
+    note text not null default '', check (qty is not null or pct is not null))`,
   `create index if not exists counts_item on counts(item_id, id desc)`,
   `create table if not exists naver(no text primary key, product text not null default '', name text not null, stock int, status text, at timestamptz not null default now())`,
+  `create table if not exists refs(id text primary key, product text not null, note text not null default '', at timestamptz not null default now(), data bytea not null)`,
+  `create table if not exists terms(ko text primary key, ru text not null)`,
   `create table if not exists meter(k text primary key, n int not null default 0)`,
 ];
 
@@ -78,3 +80,4 @@ export function guard(req, res) {
 export const str = (v, n = 60) => String(v ?? '').trim().slice(0, n);
 export const int = v => (v === null || v === undefined || v === '' || !Number.isFinite(+v)) ? null : Math.min(9999999, Math.max(0, Math.round(+v)));
 export const newId = () => today().replace(/-/g, '') + '-' + crypto.randomBytes(6).toString('hex');
+export const JPEG = s => typeof s === 'string' && s.startsWith('/9j/') && s.length < 2_500_000 && /^[A-Za-z0-9+/=]+$/.test(s);

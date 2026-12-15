@@ -21,11 +21,11 @@ h3{font-size:15px;margin:20px 0 6px}
 .sub{color:var(--sub);font-size:14px}
 main{max-width:960px;margin:0 auto;padding:14px 14px calc(92px + env(safe-area-inset-bottom))}
 nav{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-nav button{flex:1;border:0;background:none;padding:8px 0 9px;font-size:13px;color:var(--sub);min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+nav button{flex:1;min-width:0;border:0;background:none;padding:8px 0 9px;font-size:13px;color:var(--sub);min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
 nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 nav button[aria-current=page]{color:var(--pri);font-weight:700}
 .top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
-.top h1{font-size:22px;flex:1}
+.top h1{font-size:22px;flex:1;line-height:1.25}.top .btn{font-size:15px;padding:8px 12px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
 .head{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-start}
 .head>div:first-child{flex:1 1 200px}
@@ -59,7 +59,7 @@ table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 .t tr:last-child td{border-bottom:0}
 .nm{display:flex;align-items:center;gap:8px;font-size:15px;line-height:1.25}
 .sw{flex:none;width:20px;height:20px;border-radius:5px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.14)}
-.q{font-weight:700;display:block;line-height:1.3}
+.t{overflow-wrap:normal}.q{white-space:nowrap;font-weight:700;display:block;line-height:1.3}
 .q small{font-weight:500;color:var(--sub)}
 .none{color:#8b877c;font-weight:400}
 .low,.q small.low{color:var(--bad)}
@@ -73,13 +73,15 @@ details summary{cursor:pointer;padding:10px 0;font-weight:600}
 .msg{border-radius:10px;padding:11px 13px;margin-top:12px;background:var(--prisoft)}
 .msg.bad{background:var(--badsoft);color:var(--bad)}.msg.warn{background:var(--warnsoft);color:var(--warn)}
 .t td.in{width:112px}
-.t input.n{width:100%;max-width:112px;text-align:right;min-height:44px;font-size:18px;font-weight:700;padding:5px 9px}
+.t input.n{width:100%;min-width:0;max-width:112px;text-align:right;min-height:44px;font-size:18px;font-weight:700;padding:5px 9px}
 .t .last{display:block;font-size:12.5px;color:var(--sub);line-height:1.3;margin-top:2px}
 .photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:8px}
 .photos figure{margin:0;position:relative}
 .photos img{width:100%;height:130px;object-fit:cover;border-radius:9px;border:1px solid var(--line);display:block}
 .photos button{position:absolute;right:5px;top:5px;border:0;border-radius:7px;background:rgba(20,20,20,.75);color:#fff;font-size:13px;padding:6px 10px}
 .drop{position:relative;display:flex;align-items:center;justify-content:center;text-align:center;border:2px dashed #b9b4a6;border-radius:12px;min-height:96px;padding:12px;background:#fbfaf7;font-weight:700;cursor:pointer}
+.drop.main{background:var(--pri);border:0;color:#fff;flex-direction:column;gap:4px}.drop svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+.box{display:flex;align-items:center;justify-content:flex-end;gap:3px}.box i{display:none;font-style:normal;font-weight:700;color:var(--sub)}form[data-u=pct] .box i{display:inline}
 .drop:focus-within{outline:3px solid #7aa7e0}
 .drop input{position:absolute;opacity:0;width:1px;height:1px}
 .how{font-size:13.5px;color:var(--sub);line-height:1.4;margin-top:3px}
@@ -96,13 +98,13 @@ details summary{cursor:pointer;padding:10px 0;font-weight:600}
 dialog{border:0;border-radius:14px;padding:18px;width:min(520px,calc(100vw - 24px));max-height:90dvh;overflow:auto;color:inherit}
 dialog::backdrop{background:rgba(20,20,20,.5)}
 dialog img{width:100%;border:1px solid var(--line);border-radius:8px;display:block;margin:10px 0}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;align-items:end}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;align-items:stretch}.two>.f{display:flex;flex-direction:column;justify-content:flex-end}
 #login{max-width:380px;margin:9vh auto 0}
 #toast{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:9px;padding:11px 18px;z-index:9;width:max-content;max-width:90vw}
 .spin{display:inline-block;width:18px;height:18px;border:3px solid #b9cbe2;border-top-color:var(--pri);border-radius:50%;animation:s 1s linear infinite;vertical-align:-3px;margin-right:8px}
 @keyframes s{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.spin{animation-duration:4s}}
-@media (max-width:520px){.sums b{font-size:18px}.mb .no{display:none}.mb .nm{gap:6px}.mb td:first-child{width:78px}.t td.in,.t input.n{width:100px}.t .nm{gap:6px}}
+@media (max-width:520px){.sums b{font-size:18px}.mb .no{display:none}.mb .nm{gap:6px}.mb td:first-child{width:78px}html[lang=ru] .mb td:first-child{width:auto}html[lang=ru] .mb th{font-size:11px;letter-spacing:-.02em}html[lang=ru] .mb :is(td,th){padding-left:3px;padding-right:3px}html[lang=ru] .mb :is(td,th):first-child{padding-left:0}html[lang=ru] .mb :is(td,th):last-child{padding-right:0}html[lang=ru] .mb .nm{font-size:12px;gap:4px;letter-spacing:-.01em}html[lang=ru] .mb .sw{width:13px;height:13px}html[lang=ru] .mb .q{font-size:15px}.t td.in{width:100px}.t[data-c='3'] td.in{width:74px}.t[data-c='4'] td.in{width:58px}.t[data-c='3'] td.in,.t[data-c='4'] td.in{padding-left:2px;padding-right:2px}.t[data-c='3'] input.n{padding:5px 6px}.t[data-c='4'] input.n{font-size:16px;padding:5px 4px}.t .nm{gap:6px}}
 @media (min-width:760px){
  nav{position:static;max-width:960px;margin:0 auto;background:none;border:0;padding:14px 14px 0;gap:4px}
  nav button{flex:none;flex-direction:row;gap:7px;padding:8px 14px;min-height:44px;font-size:15px;border-radius:9px}
@@ -136,417 +138,7 @@ dialog img{width:100%;border:1px solid var(--line);border-radius:8px;display:blo
 <div id="sheet"></div>
 <dialog id="dlg"></dialog>
 <div id="toast" role="status" hidden></div>
-<script>
-'use strict';
-const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const num = n => Number(n).toLocaleString('ko-KR');
-const part = (d, o) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Seoul', ...o }).format(new Date(d));
-const day = d => part(d, { month: 'numeric' }) + '/' + part(d, { day: 'numeric' });
-const time = d => day(d) + ' ' + part(d, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
-const mem = {
-  get(k, d = '') { try { return JSON.parse(localStorage.getItem('stock:' + k)) ?? d; } catch { return d; } },
-  set(k, v) { try { v === null ? localStorage.removeItem('stock:' + k) : localStorage.setItem('stock:' + k, JSON.stringify(v)); } catch {} },
-};
-const STAGE = { raw: '원재료·부품', done: '완제품' }, SRC = { manual: '직접 적음', sheet: '손글씨 사진', photo: '실물 사진' };
-const ICON = {
-  now: '<path d="M6 20V11M12 20V4M18 20v-7M3 20h18"/>', photo: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
-  write: '<path d="M4 20l1-4L16 5l3 3L8 19z"/>', log: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
-  set: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
-};
-const TABS = [['now', '재고 현황'], ['photo', '사진 올리기'], ['write', '직접 적기'], ['log', '기록'], ['set', '품목 설정']];
-let D, S = {}, tab = 'now', product = mem.get('product');
-
-async function api(path, body) {
-  let r;
-  try { r = await fetch('/api/' + path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}); }
-  catch { throw new Error('인터넷 연결을 확인해 주세요'); }
-  const j = await r.json().catch(() => ({}));
-  if (r.status === 401 && path !== 'login') { login(); throw new Error('다시 로그인해 주세요'); }
-  if (!r.ok) throw new Error(j.error || (r.status === 413 ? '사진이 너무 커요. 장수를 줄여 주세요' : '잠시 뒤 다시 해 주세요'));
-  return j;
-}
-let toastT;
-function toast(t) { const e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { e.hidden = true; }, 3500); }
-async function load() {
-  D = await api('data');
-  S = Object.fromEntries(D.stock.map(s => [s.item_id, s]));
-}
-const products = () => [...new Set(D.items.filter(i => i.active).map(i => i.product))];
-const itemsOf = (p, stage) => D.items.filter(i => i.active && i.product === p && (!stage || i.stage === stage));
-const isLow = i => i.reorder !== null && !!S[i.id] && S[i.id].qty < i.reorder;
-const sw = i => i.color ? `<span class="sw" style="background:${esc(i.color)}"></span>` : '';
-const full = i => i.name + (i.col ? ' ' + i.col : '');
-function setProduct(p) { product = p; mem.set('product', p); }
-
-// 품목을 표 모양으로: 칸 이름(col)이 있으면 이름×칸 표, 없으면 종류별 목록
-function shape(items) {
-  const g = items.filter(i => i.col), cols = [...new Set(g.map(i => i.col))], names = [...new Set(g.map(i => i.name))];
-  return {
-    cols,
-    rows: names.map(n => ({ name: n, first: g.find(i => i.name === n), cells: cols.map(c => g.find(i => i.name === n && i.col === c)) })),
-    lists: ['raw', 'done'].map(s => [s, items.filter(i => !i.col && i.stage === s)]).filter(x => x[1].length),
-  };
-}
-const isBlock = cols => cols.includes('뚜껑') && cols.includes('몸체');
-function canMake(r, cols) {
-  const a = r.cells[cols.indexOf('뚜껑')], b = r.cells[cols.indexOf('몸체')];
-  return a && b && S[a.id] && S[b.id] ? Math.min(S[a.id].qty, S[b.id].qty) : null;
-}
-
-/* ---------- 로그인 ---------- */
-function login() {
-  $('#nav').hidden = true;
-  $('#main').innerHTML = `<form id="login" class="card"><h2>재고 관리</h2><p class="sub">리드앤플레이 직원만 볼 수 있어요.</p>
-    <label class="f"><span class="l">이름</span><input type="text" name="who" maxlength="20" autocomplete="name" required value="${esc(mem.get('who'))}"></label>
-    <label class="f"><span class="l">비밀번호</span><input type="password" name="pin" autocomplete="current-password" required></label>
-    <div class="msg bad" role="alert" hidden></div><p class="f"><button class="btn big">들어가기</button></p></form>`;
-  $('#login').onsubmit = async e => {
-    e.preventDefault(); const f = e.target, b = $('button', f); b.disabled = true;
-    try { await api('login', { pin: f.pin.value.trim() }); mem.set('who', f.who.value.trim()); await start(); }
-    catch (x) { const m = $('.msg', f); m.textContent = x.message; m.hidden = false; b.disabled = false; }
-  };
-}
-
-/* ---------- 재고 현황 ---------- */
-function qty(i, bar, max) {
-  if (!i) return '';
-  const s = S[i.id];
-  if (!s) return `<span class="q none">–</span>${bar ? '<span class="bar"></span>' : ''}`;
-  const low = isLow(i), est = s.source === 'photo' && !s.verified;
-  return `<span class="q${low ? ' low' : ''}">${est ? '<small>약 </small>' : ''}${num(s.qty)}${low ? '<small class="low"> ▼</small>' : ''}</span>${bar ? `<span class="bar"><i style="width:${max && s.qty ? Math.max(3, s.qty / max * 100) : 0}%;background:${esc(i.color || '#7b93b3')}"></i></span>` : ''}`;
-}
-const maxOf = sh => Math.max(0, ...sh.rows.flatMap(r => r.cells.map(c => c && S[c.id] ? S[c.id].qty : 0)));
-function matrix(sh) {
-  const block = isBlock(sh.cols), max = maxOf(sh);
-  return `<table class="t${block ? ' mb' : ''}"><thead><tr><th></th>${sh.cols.map(c => `<th>${esc(c)}</th>`).join('')}${block ? '<th>조립 가능</th>' : ''}</tr></thead><tbody>${sh.rows.map(r => {
-    const m = /^(\d+ )(.+)$/.exec(r.name), k = block ? canMake(r, sh.cols) : null;
-    return `<tr><td><span class="nm">${sw(r.first)}<span>${m ? `<span class="no">${m[1]}</span>${esc(m[2])}` : esc(r.name)}</span></span></td>${r.cells.map(c => `<td>${qty(c, true, max)}</td>`).join('')}${block ? `<td>${k === null ? '<span class="q none">–</span>' : `<span class="q">${num(k)}</span>`}</td>` : ''}</tr>`;
-  }).join('')}</tbody></table>`;
-}
-const list = a => `<table class="t"><tbody>${a.map(i => `<tr><td><span class="nm">${sw(i)}<span>${esc(i.name)}</span></span></td><td>${qty(i)}</td><td class="w"><span class="when">${i.reorder !== null ? '기준 ' + num(i.reorder) : ''}</span></td></tr>`).join('')}</tbody></table>`;
-function sums(sh) {
-  if (!isBlock(sh.cols)) return null;
-  const add = a => a.length ? a.reduce((x, y) => x + y, 0) : null;
-  return [...sh.cols.map((c, n) => [c, add(sh.rows.map(r => r.cells[n]).filter(i => i && S[i.id]).map(i => S[i.id].qty))]),
-    ['조립 가능', add(sh.rows.map(r => canMake(r, sh.cols)).filter(x => x !== null))]];
-}
-function lastOf(items) {
-  const s = items.map(i => S[i.id]).filter(Boolean).sort((a, b) => a.at < b.at ? 1 : -1)[0];
-  return s ? `마지막 점검 ${day(s.at)} ${s.who}` : '아직 센 적이 없어요';
-}
-function now() {
-  const ps = products(), on = ps.includes(product) ? product : '', show = on ? [on] : ps;
-  const low = D.items.filter(i => i.active && isLow(i) && show.includes(i.product));
-  $('#main').innerHTML = `<div class="top"><h1>재고 현황</h1><button class="btn line" data-a="reload">새로 고침</button></div>
-  <div class="chips" style="margin-bottom:14px">${['', ...ps].map(p => `<button class="chip" data-p="${esc(p)}" aria-pressed="${on === p}">${esc(p || '전체')}</button>`).join('')}</div>
-  ${low.length ? `<details class="card" style="padding:6px 16px"><summary><span class="tag bad">▼ 부족</span> 기준보다 적은 품목 ${low.length}개</summary><table class="t"><tbody>${low.map(i => `<tr><td><span class="nm">${sw(i)}<span>${esc((on ? '' : i.product + ' · ') + full(i))}</span></span></td><td><span class="q low">${num(S[i.id].qty)}</span></td><td class="w"><span class="when">기준 ${num(i.reorder)}</span></td></tr>`).join('')}</tbody></table><p class="sub" style="padding:8px 0">기준 숫자는 [품목 설정]에서 바꿀 수 있어요.</p></details>` : ''}
-  ${show.map(p => {
-    const it = itemsOf(p), sh = shape(it), su = sums(sh), nv = D.naver.filter(n => n.product === p);
-    return `<section class="card"><div class="head"><div><h2>${esc(p)}</h2><p class="sub">${esc(lastOf(it))}</p></div><div class="btns"><button class="btn line" data-img="${esc(p)}">이미지로 저장</button><button class="btn line" data-print="${esc(p)}">빈 재고표 인쇄</button></div></div>
-    ${su ? `<div class="sums" style="grid-template-columns:repeat(${su.length},1fr)">${su.map(([k, v]) => `<div><b>${v === null ? '–' : num(v)}</b><span>${esc(k)}</span></div>`).join('')}</div>` : ''}
-    ${sh.rows.length ? matrix(sh) : ''}${sh.lists.map(([s, a]) => `<h3>${STAGE[s]}</h3>${list(a)}`).join('')}
-    ${nv.length ? `<details><summary>스마트스토어에 적힌 재고 (상품 ${nv.length}개)</summary><p class="sub">네이버에 적어 둔 수예요. 실제 재고와 다를 수 있어요. ${time(nv[0].at)}에 읽음</p><table class="t"><tbody>${nv.map(n => `<tr><td style="font-size:14px">${esc(n.name)}</td><td><span class="q">${n.stock === null ? '–' : num(n.stock)}</span></td></tr>`).join('')}</tbody></table></details>` : ''}</section>`;
-  }).join('')}
-  <p class="sub">–는 아직 세지 않은 품목, ‘약’은 사진으로 어림한 수, ▼는 기준보다 적은 품목이에요. 조립 가능은 뚜껑과 몸체 중 적은 쪽의 수예요.</p>`;
-}
-
-/* ---------- 숫자 적는 표(직접 적기·사진 확인이 함께 씀) ---------- */
-const inp = (i, v) => `<input class="n" type="text" inputmode="numeric" maxlength="7" autocomplete="off" enterkeyhint="next" data-i="${esc(i.id)}" aria-label="${esc(full(i))}" value="${esc(v ?? '')}">`;
-const lastTxt = i => S[i.id] ? `<span class="last">지난번 ${num(S[i.id].qty)}</span>` : '';
-function form(items, val = {}) {
-  const sh = shape(items);
-  return (sh.rows.length ? `<table class="t"><thead><tr><th></th>${sh.cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${sh.rows.map(r => `<tr><td><span class="nm">${sw(r.first)}<span${r.first.color ? ' style="white-space:nowrap"' : ''}>${esc(r.name)}</span></span></td>${r.cells.map(c => `<td class="in">${c ? inp(c, val[c.id]) + lastTxt(c) : ''}</td>`).join('')}</tr>`).join('')}</tbody></table>` : '')
-    + sh.lists.map(([s, a]) => `${sh.rows.length || sh.lists.length > 1 ? `<h3>${sh.rows.length && sh.lists.length === 1 ? '그 밖의 품목' : STAGE[s]}</h3>` : ''}<table class="t"><tbody>${a.map(i => `<tr><td><span class="nm">${sw(i)}<span>${esc(i.name)}</span></span></td><td class="in">${inp(i, val[i.id]) + lastTxt(i)}</td></tr>`).join('')}</tbody></table>`).join('');
-}
-const readForm = root => Object.fromEntries($$('input.n', root).map(e => [e.dataset.i, e.value.replace(/\D/g, '')]).filter(x => x[1] !== ''));
-const chips = (a, on, key) => `<div class="chips">${a.map(p => `<button type="button" class="chip" data-${key}="${esc(p)}" aria-pressed="${p === on}">${esc(p)}</button>`).join('')}</div>`;
-const pick = (key, on, opts) => `<div class="pick${opts.length === 3 ? ' c3' : ''}">${opts.map(([v, t, s]) => `<button type="button" data-${key}="${v}" aria-pressed="${v === on}"><b>${t}</b>${s ? `<span>${s}</span>` : ''}</button>`).join('')}</div>`;
-const whoBox = () => `<label class="f"><span class="l">적는 사람 이름</span><input type="text" id="who" maxlength="20" autocomplete="name" value="${esc(mem.get('who'))}"></label>`;
-const keepWho = () => { const e = $('#who'); if (e) mem.set('who', e.value.trim()); };
-function who() { const v = $('#who').value.trim(); if (!v) { $('#who').focus(); throw new Error('이름을 적어 주세요'); } mem.set('who', v); return v; }
-// 숫자 칸: 숫자만 남기고, Enter는 저장이 아니라 다음 칸으로
-document.addEventListener('input', e => { if (e.target.matches('input.n')) { const v = e.target.value.replace(/\D/g, ''); if (v !== e.target.value) e.target.value = v; } }, true);
-document.addEventListener('keydown', e => {
-  if (e.key !== 'Enter' || !e.target.matches?.('input.n') || e.isComposing) return;
-  e.preventDefault(); const a = $$('input.n', e.target.form).filter(x => x.offsetParent), n = a[a.indexOf(e.target) + 1]; n ? (n.focus(), n.select()) : e.target.blur();
-});
-
-/* ---------- 직접 적기 ---------- */
-let wStage = mem.get('stage', 'done');
-const fixStage = (p, s) => itemsOf(p, s).length ? s : s === 'raw' ? 'done' : 'raw';
-const noItems = () => { $('#main').innerHTML = '<p class="card">[품목 설정]에서 품목을 먼저 넣어 주세요.</p>'; };
-function write() {
-  const ps = products(); if (!ps.length) return noItems();
-  const p = ps.includes(product) ? product : ps[0]; wStage = fixStage(p, wStage);
-  const key = 'draft:' + p + ':' + wStage;
-  $('#main').innerHTML = `<div class="top"><h1>직접 적기</h1></div><div class="card">
-    <span class="l">제품</span>${chips(ps, p, 'wp')}
-    <div class="f"><span class="l">무엇을 셌나요?</span>${pick('ws', wStage, ['raw', 'done'].filter(s => itemsOf(p, s).length).map(s => [s, STAGE[s]]))}</div>${whoBox()}</div>
-    <form class="card" id="wf"><h2>${esc(p)} ${STAGE[wStage]}</h2><p class="sub">센 것만 적으면 돼요. 하나도 없으면 0을 적어 주세요.</p>${form(itemsOf(p, wStage), mem.get(key, {}))}
-    <div class="sticky"><button class="btn big">저장하기</button></div></form>`;
-  const f = $('#wf');
-  f.oninput = () => mem.set(key, readForm(f));
-  f.onsubmit = async e => {
-    e.preventDefault(); const b = $('.btn.big', f);
-    try {
-      const rows = Object.entries(readForm(f)).map(([item_id, qty]) => ({ item_id, qty })), w = who();
-      if (!rows.length) throw new Error('숫자를 하나 이상 적어 주세요');
-      b.disabled = true;
-      const r = await api('data', { op: 'count', who: w, source: 'manual', rows });
-      mem.set(key, null); setProduct(p); toast(`${r.saved}개 품목을 저장했어요`); await load(); go('now');
-    } catch (x) { b.disabled = false; toast(x.message); }
-  };
-}
-
-/* ---------- 사진 올리기 ---------- */
-let P = { mode: 'sheet', stage: 'raw', same: true, files: [] }, busy = false;
-const clearP = () => { P.files.forEach(f => URL.revokeObjectURL(f.url)); P = { mode: P.mode, stage: P.stage, same: true, files: [] }; };
-function photo() {
-  if (P.id) return review();
-  const ps = products(); if (!ps.length) return noItems();
-  const p = ps.includes(product) ? product : ps[0];
-  const stages = ['raw', 'done'].filter(s => itemsOf(p, s).length), opts = stages.map(s => [s, STAGE[s]]), both = P.mode === 'sheet' && stages.length > 1;
-  if (both) opts.push(['', '둘 다']);
-  if (P.stage || !both) P.stage = fixStage(p, P.stage || 'raw');
-  $('#main').innerHTML = `<div class="top"><h1>사진 올리기</h1></div>
-  ${D.ai ? '' : '<p class="msg warn" style="margin:0 0 14px">사진 속 숫자를 저절로 읽는 기능은 아직 켜지 않았어요. 사진을 올리면 보관하고, 숫자는 사진을 보면서 직접 적을 수 있어요.</p>'}
-  <div class="card"><span class="l">어떤 사진인가요?</span>${pick('pm', P.mode, [['sheet', '손글씨 재고표', '종이에 적은 숫자'], ['count', '실물 사진', '쌓아 둔 물건 (어림)']])}
-  <div class="f"><span class="l">제품</span>${chips(ps, p, 'pp')}</div>
-  <div class="f"><span class="l">종류</span>${pick('ps', P.stage, opts)}</div>${whoBox()}
-  <div class="f"><span class="l">사진 (4장까지)</span>
-  ${P.files.length < 4 ? `<label class="drop"><input type="file" id="file" accept="image/*" multiple>${P.files.length ? '사진 더 고르기' : '여기를 눌러 사진을 찍거나 고르기'}</label>` : ''}
-  <div class="photos">${P.files.map((f, n) => `<figure><img src="${f.url}" alt="고른 사진 ${n + 1}"><button type="button" data-del="${n}">빼기</button></figure>`).join('')}</div></div>
-  ${P.mode === 'count' && P.files.length > 1 ? `<div class="f"><span class="l">사진 ${P.files.length}장은</span>${pick('same', String(P.same), [['true', '같은 더미', '방향만 다르게 찍음'], ['false', '서로 다른 자리', '모두 더해요']])}</div>` : ''}
-  <p class="how" style="margin-top:14px">${P.mode === 'sheet' ? '종이가 화면에 꽉 차게, 그림자 없이 위에서 찍어 주세요.' : '통이나 줄이 모두 보이게 찍고, 한 번에 한 제품만 찍어 주세요. 옆에서 찍은 사진을 더하면 어림이 나아져요.'}</p>
-  <p class="f"><button class="btn big" id="up" ${P.files.length && !busy ? '' : 'disabled'}>${busy ? '<span class="spin"></span>올리는 중이에요' : D.ai ? '올리고 숫자 읽기' : '사진 올리기'}</button></p></div>`;
-  const fi = $('#file');
-  if (fi) fi.onchange = () => { keepWho(); for (const f of [...fi.files].slice(0, 4 - P.files.length)) P.files.push({ f, url: URL.createObjectURL(f) }); photo(); };
-  $('#up').onclick = async () => {
-    let w; try { w = who(); } catch (x) { return toast(x.message); }
-    $$('#main button,#main input').forEach(e => { e.disabled = true; });
-    $('#up').innerHTML = `<span class="spin"></span>${D.ai ? '사진을 읽고 있어요. 1~2분 걸릴 수 있어요' : '올리는 중이에요'}`;
-    busy = true; const at = { ...P };
-    try {
-      const files = await shrink(at.files.map(x => x.f));
-      const r = await api('photo', { who: w, product: p, stage: at.stage, mode: at.mode, same: at.same, files });
-      busy = false; setProduct(p); Object.assign(P, { id: r.id, result: r.result, error: r.error || '', product: p, n: files.length, mode: at.mode, stage: at.stage });
-      if (tab === 'photo') { review(); scrollTo(0, 0); } else toast('사진을 올렸어요. [사진 올리기]에서 숫자를 확인해 주세요');
-    } catch (x) { busy = false; if (tab === 'photo' && !$('#login')) photo(); toast(x.message); }
-  };
-}
-// 서버가 받을 수 있는 크기(모두 합쳐 4.5MB)에 맞춰 줄인다. full = 읽기용, keep = 보관용
-async function shrink(files) {
-  const LIMIT = 3900000, out = [];
-  const b64 = (im, side, q) => {
-    const k = Math.min(1, side / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
-    c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
-    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
-    return c.toDataURL('image/jpeg', q).split(',')[1];
-  };
-  for (const f of files) {
-    const im = new Image(), u = URL.createObjectURL(f);
-    try { im.src = u; await im.decode(); } catch { throw new Error('열 수 없는 사진이 있어요. 다른 사진으로 골라 주세요'); }
-    const keep = b64(im, 1200, .6), room = Math.min(2400000, LIMIT / files.length - keep.length);
-    let big; for (const [s, q] of [[2400, .88], [2000, .85], [1700, .8], [1400, .75], [1100, .6], [900, .5]]) { big = b64(im, s, q); if (big.length < room) break; }
-    URL.revokeObjectURL(u);
-    out.push({ full: big, keep });
-  }
-  return out;
-}
-function review() {
-  const items = itemsOf(P.product, P.stage), by = Object.fromEntries((P.result?.rows || []).map(r => [r.item_id, r]));
-  const read = items.filter(i => by[i.id]), rest = items.filter(i => !by[i.id]), count = P.mode === 'count', id = encodeURIComponent(P.id);
-  $('#main').innerHTML = `<div class="top"><h1>숫자 확인</h1><button class="btn line" data-a="cancel">나가기</button></div>
-  <div class="card"><h2>${esc(P.product)} ${P.stage ? STAGE[P.stage] : ''}</h2><p class="sub">${count ? '실물 사진' : '손글씨 재고표'}. 사진을 누르면 크게 볼 수 있어요.</p>
-  <div class="photos">${Array.from({ length: P.n }, (_, n) => `<a href="/api/photo?id=${id}&n=${n}" target="_blank" rel="noopener"><img src="/api/photo?id=${id}&n=${n}" alt="올린 사진 ${n + 1}"></a>`).join('')}</div>
-  ${P.error ? `<p class="msg warn">${esc(P.error)}</p>` : P.result ? `<p class="msg">${esc(P.result.summary)}</p>` : ''}
-  ${P.result?.unmatched?.length ? `<p class="msg warn">목록에 없는 것: ${esc(P.result.unmatched.join(', '))}</p>` : ''}
-  ${D.ai ? `<p style="margin-top:12px"><button class="btn line" data-a="reread">${P.result ? '다시 읽기' : '숫자 읽기'}</button></p>` : ''}</div>
-  <form class="card" id="rf">${whoBox()}
-  ${read.length ? `<h3>읽은 숫자</h3><p class="sub">${count ? '어림한 수예요. 직접 세어 보고 맞는 수로 고쳤으면 ‘직접 셌어요’를 눌러 주세요. 다음 어림에 보기로 써요.' : '사진과 같은지 보고, 다르면 고쳐 주세요.'}</p>
-  <table class="t"><tbody>${read.map(i => {
-    const r = by[i.id], bad = r.confidence === '낮음' || r.qty === null;
-    return `<tr><td><span class="nm">${sw(i)}<span>${esc(full(i))}</span>${r.confidence === '높음' && !bad ? '' : `<span class="tag ${bad ? 'bad' : 'warn'}">${bad ? '꼭 확인' : '확인'}</span>`}</span>
-    <div class="how">${r.low !== null && r.high !== null && r.low !== r.high ? `${num(r.low)}~${num(r.high)} 사이. ` : ''}${esc(r.how)}</div>${count ? `<label class="chk"><input type="checkbox" data-v="${esc(i.id)}">직접 셌어요</label>` : ''}</td><td class="in">${inp(i, r.qty)}${lastTxt(i)}</td></tr>`;
-  }).join('')}</tbody></table>` : ''}
-  ${rest.length ? (read.length ? `<details><summary>사진에서 못 찾은 품목 ${rest.length}개 적기</summary>${form(rest)}</details>` : `<h3>사진을 보고 적기</h3>${form(rest)}`) : ''}
-  <div class="sticky"><button class="btn big">확인했어요. 저장하기</button></div></form>`;
-  const f = $('#rf');
-  f.onsubmit = async e => {
-    e.preventDefault(); const b = $('.btn.big', f);
-    try {
-      const w = who(), hand = new Set($$('[data-v]', f).filter(c => c.checked).map(c => c.dataset.v));
-      const rows = Object.entries(readForm(f)).map(([item_id, qty]) => ({ item_id, qty, ai_qty: by[item_id]?.qty ?? null, verified: !count || !by[item_id] || hand.has(item_id) }));
-      if (!rows.length) throw new Error('숫자를 하나 이상 적어 주세요');
-      b.disabled = true;
-      const r = await api('data', { op: 'count', who: w, source: count ? 'photo' : 'sheet', photo_id: P.id, rows });
-      setProduct(P.product); clearP(); toast(`${r.saved}개 품목을 저장했어요`); await load(); go('now');
-    } catch (x) { b.disabled = false; toast(x.message); }
-  };
-}
-async function reread(btn) {
-  const id = P.id; btn.disabled = true; btn.innerHTML = '<span class="spin"></span>읽고 있어요. 1~2분 걸릴 수 있어요';
-  let r; try { r = await api('photo', { reread: id }); } catch (x) { r = { error: x.message }; }
-  if (P.id !== id) return;
-  P.result = r.result || P.result; P.error = r.error || '';
-  if (tab === 'photo' && !$('#login')) { keepWho(); review(); }
-}
-
-/* ---------- 기록 ---------- */
-async function log() {
-  $('#main').innerHTML = '<div class="top"><h1>기록</h1></div><p class="sub">불러오는 중이에요…</p>';
-  const h = await api('data?history=1'); if (tab !== 'log') return;
-  const I = Object.fromEntries(D.items.map(i => [i.id, i])), g = new Map();
-  for (const c of h.counts) { const k = c.at + c.who + c.source; if (!g.has(k)) g.set(k, []); g.get(k).push(c); }
-  const wait = h.photos.filter(p => !p.saved);
-  $('#main').innerHTML = `<div class="top"><h1>기록</h1></div>
-  ${wait.length ? `<div class="card"><h2 style="margin-bottom:8px">숫자를 아직 저장하지 않은 사진</h2>${wait.map(p => `<button class="item" data-open="${esc(p.id)}"><span>${time(p.at)} <b>${esc(p.who)}</b><br><span class="sub">${esc(p.product || '여러 제품')} · ${p.mode === 'sheet' ? '손글씨 재고표' : '실물 사진'}</span></span><span class="tag warn">이어서 적기</span></button>`).join('')}</div>` : ''}
-  <div class="card"><h2 style="margin-bottom:8px">저장한 기록</h2>${g.size ? [...g.values()].map(a => {
-    const c = a[0], ps = [...new Set(a.map(x => I[x.item_id]?.product))];
-    a.sort((x, y) => (I[x.item_id]?.sort ?? 0) - (I[y.item_id]?.sort ?? 0));
-    return `<details class="log"><summary><span>${time(c.at)} <b>${esc(c.who)}</b><br><span class="sub">${esc(ps.join(', '))} · ${a.length}개 품목</span></span><span class="tag">${SRC[c.source]}</span></summary><div class="d">
-    ${c.photo_id ? `<p style="margin-bottom:6px"><a href="/api/photo?id=${encodeURIComponent(c.photo_id)}&n=0" target="_blank" rel="noopener">올린 사진 보기</a></p>` : ''}
-    <table class="t"><tbody>${a.map(x => `<tr><td><span class="nm">${sw(I[x.item_id] || {})}<span>${esc(I[x.item_id] ? full(I[x.item_id]) : x.item_id)}</span></span></td><td><span class="q">${x.source === 'photo' && !x.verified ? '<small>약 </small>' : ''}${num(x.qty)}</span></td><td class="w"><span class="when">${x.ai_qty !== null && x.ai_qty !== x.qty ? `읽은 수 ${num(x.ai_qty)}` : ''}</span></td></tr>`).join('')}</tbody></table></div></details>`;
-  }).join('') : '<p class="sub">아직 기록이 없어요.</p>'}</div>
-  ${D.skill.length ? `<div class="card"><h2>사진 어림 실력</h2><p class="sub">직접 센 수와 사진 어림의 차이예요. 작을수록 정확해요.</p><table class="t"><tbody>${D.skill.map(s => `<tr><td>${esc(s.product)}</td><td><span class="q">평균 ${s.diff}% 차이</span></td><td class="w"><span class="when">${s.n}번 비교</span></td></tr>`).join('')}</tbody></table></div>` : ''}`;
-}
-async function openPhoto(id) {
-  try { const p = await api('photo?id=' + encodeURIComponent(id)); clearP(); Object.assign(P, { id, result: p.result, mode: p.mode, stage: p.stage, product: p.product || products()[0], n: p.n, error: '' }); go('photo'); } catch (x) { toast(x.message); }
-}
-
-/* ---------- 품목 설정 ---------- */
-function set() {
-  const ps = [...new Set(D.items.map(i => i.product))], p = ps.includes(product) ? product : ps[0], a = D.items.filter(i => i.product === p);
-  $('#main').innerHTML = `<div class="top"><h1>품목 설정</h1><button class="btn" data-edit="">품목 더하기</button></div>
-  <div class="card">${chips(ps, p, 'sp')}<p class="sub" style="margin:12px 0 4px">품목을 누르면 이름, 발주 기준, 사진 읽을 때 참고할 글을 바꿀 수 있어요. 발주 기준은 2023년 표에서 가져온 값이 많아 확인이 필요해요.</p>
-  ${['raw', 'done'].map(s => { const l = a.filter(i => i.stage === s); return l.length ? `<h3>${STAGE[s]}</h3>${l.map(i => `<button class="item" data-edit="${esc(i.id)}">${sw(i)}<span>${esc(full(i))}${i.active ? '' : ' <span class="tag">숨김</span>'}</span><span class="when">${i.reorder !== null ? '기준 ' + num(i.reorder) : '기준 없음'}</span></button>`).join('')}` : ''; }).join('')}</div>`;
-}
-function edit(id) {
-  const i = D.items.find(x => x.id === id) || { product: product || '', stage: 'raw', name: '', col: '', unit: '개', color: '', reorder: null, hint: '', active: true }, d = $('#dlg');
-  const t = (k, l, v, x = '') => `<label class="f"><span class="l">${l}</span><input type="text" name="${k}" value="${esc(v ?? '')}" ${x}></label>`;
-  d.innerHTML = `<form><h2>${id ? '품목 고치기' : '품목 더하기'}</h2>
-  ${t('product', '제품', i.product, 'required maxlength="30" list="pl"')}<datalist id="pl">${products().map(p => `<option value="${esc(p)}">`).join('')}</datalist>
-  <label class="f"><span class="l">종류</span><select name="stage"><option value="raw">${STAGE.raw}</option><option value="done" ${i.stage === 'done' ? 'selected' : ''}>${STAGE.done}</option></select></label>
-  <div class="two">${t('name', '품목 이름', i.name, 'required maxlength="40"')}${t('col', '칸 이름(선택)', i.col, 'maxlength="20" placeholder="예: 뚜껑"')}
-  ${t('reorder', '발주 기준', i.reorder, 'inputmode="numeric" maxlength="7" placeholder="없음"')}${t('unit', '단위', i.unit, 'maxlength="10"')}</div>
-  ${t('color', '색(선택)', i.color, 'maxlength="7" placeholder="예: #D2041C" pattern="#[0-9a-fA-F]{6}"')}
-  <label class="f"><span class="l">사진 읽을 때 참고할 글(선택)</span><textarea name="hint" maxlength="300" rows="3" placeholder="예: 파란 통 하나에 500개">${esc(i.hint)}</textarea></label>
-  <label class="chk" style="margin-top:12px"><input type="checkbox" name="active" ${i.active ? 'checked' : ''}>화면에 보이기</label>
-  <div class="btns" style="margin-top:14px"><button class="btn">저장하기</button><button type="button" class="btn line" data-a="close">닫기</button></div></form>`;
-  d.showModal();
-  $('form', d).onsubmit = async e => {
-    e.preventDefault(); const f = e.target, v = Object.fromEntries(new FormData(f));
-    try {
-      await api('data', { op: 'item', item: { ...v, reorder: v.reorder.replace(/\D/g, ''), id: id || undefined, active: f.active.checked } });
-      setProduct(v.product.trim()); d.close(); toast('저장했어요'); await load(); set();
-    } catch (x) { toast(x.message); }
-  };
-}
-
-/* ---------- 이미지로 저장 ---------- */
-function draw(p) {
-  const it = itemsOf(p), sh = shape(it), su = sums(sh), block = isBlock(sh.cols), max = maxOf(sh);
-  const W = 1080, M = 48, RH = 56, F = '"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif';
-  const H = 160 + (su ? 130 : 0) + (sh.rows.length ? 64 + sh.rows.length * RH : 0) + sh.lists.reduce((a, [, l]) => a + 70 + l.length * RH, 0) + 76;
-  const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
-  const T = (t, X, Y, s = 28, o = {}) => { x.font = `${o.w || 400} ${s}px ${F}`; x.fillStyle = o.c || '#1f2328'; x.textAlign = o.a || 'left'; x.textBaseline = 'middle'; x.fillText(t, X, Y, o.m); };
-  const line = (Y, col = '#efede6') => { x.fillStyle = col; x.fillRect(M, Y, W - 2 * M, 2); };
-  const box = (X, Y, w, h, r, col, edge) => { x.beginPath(); x.roundRect(X, Y, w, h, r); x.fillStyle = col; x.fill(); if (edge) { x.strokeStyle = 'rgba(0,0,0,.2)'; x.lineWidth = 1.5; x.stroke(); } };
-  const val = (i, X, Y) => {
-    const v = S[i.id]; if (!v) return T('–', X, Y, 29, { a: 'right', c: '#8b877c' });
-    const low = isLow(i); T((v.source === 'photo' && !v.verified ? '약 ' : '') + num(v.qty) + (low ? ' ▼' : ''), X, Y, 29, { a: 'right', w: 700, c: low ? '#b3261e' : '#1f2328' });
-  };
-  box(0, 0, W, H, 0, '#fff');
-  T(p + ' 재고', M, 64, 46, { w: 700 });
-  T(`${new Date().toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', year: 'numeric', month: 'long', day: 'numeric' })}  ·  ${lastOf(it)}`, M, 118, 26, { c: '#646a72', m: W - 2 * M });
-  let y = 160;
-  if (su) {
-    const w = (W - 2 * M) / su.length; box(M, y, W - 2 * M, 106, 14, '#f6f5f1');
-    su.forEach(([k, v], n) => { const X = M + w * (n + .5); T(v === null ? '–' : num(v), X, y + 40, 38, { a: 'center', w: 700 }); T(k, X, y + 80, 24, { a: 'center', c: '#646a72' }); });
-    y += 130;
-  }
-  if (sh.rows.length) {
-    const cols = [...sh.cols, ...(block ? ['조립 가능'] : [])], L = 300, w = (W - 2 * M - L) / cols.length, bw = Math.min(150, w - 40);
-    cols.forEach((k, n) => T(k, M + L + w * (n + 1), y + 26, 24, { a: 'right', c: '#646a72', w: 600, m: w - 12 })); y += 54; line(y - 2, '#1f2328');
-    for (const r of sh.rows) {
-      const cy = y + RH / 2, sx = r.first.color ? 46 : 0; if (sx) box(M, cy - 16, 32, 32, 7, r.first.color, true);
-      T(r.name, M + sx, cy, 29, { m: L - sx - 6 });
-      r.cells.forEach((i, n) => {
-        if (!i) return; const X = M + L + w * (n + 1), v = S[i.id]; val(i, X, cy - 8);
-        box(X - bw, cy + 13, bw, 9, 4, '#efede6'); if (v?.qty) { const b = Math.max(6, bw * v.qty / max); box(X - bw, cy + 13, b, 9, 4, i.color || '#7b93b3', true); }
-      });
-      if (block) { const m = canMake(r, sh.cols); T(m === null ? '–' : num(m), W - M, cy, 29, { a: 'right', w: m === null ? 400 : 700, c: m === null ? '#8b877c' : '#1f2328' }); }
-      y += RH; line(y - 1);
-    }
-    y += 10;
-  }
-  for (const [s, l] of sh.lists) {
-    T(STAGE[s], M, y + 38, 26, { w: 700, c: '#646a72' }); y += 66; line(y - 2, '#1f2328');
-    for (const i of l) { const cy = y + RH / 2; T(i.name, M, cy, 29, { m: 560 }); val(i, W - M - 190, cy); if (i.reorder !== null) T('기준 ' + num(i.reorder), W - M, cy, 24, { a: 'right', c: '#646a72' }); y += RH; line(y - 1); }
-    y += 4;
-  }
-  T('– 아직 세지 않음     약 사진으로 어림     ▼ 기준보다 적음', M, H - 36, 22, { c: '#646a72' });
-  return c;
-}
-async function image(p) {
-  const blob = await new Promise(r => draw(p).toBlob(r, 'image/png')), name = `${p.replace(/[^\w가-힣.]+/g, '_')}_재고_${new Date(Date.now() + 324e5).toISOString().slice(0, 10)}.png`;
-  const file = new File([blob], name, { type: 'image/png' }), url = URL.createObjectURL(blob), d = $('#dlg'), can = navigator.canShare?.({ files: [file] });
-  d.innerHTML = `<h2>${esc(p)} 재고 그림</h2><p class="sub">휴대폰에서는 그림을 길게 눌러도 저장돼요.</p><div class="btns" style="margin-top:10px">${can ? '<button class="btn" id="sh">카톡 등으로 보내기</button>' : ''}<a class="btn${can ? ' line' : ''}" style="text-decoration:none" href="${url}" download="${esc(name)}">저장하기</a><button class="btn line" data-a="close">닫기</button></div><img src="${url}" alt="${esc(p)} 재고 그림">`;
-  if (can) $('#sh').onclick = () => navigator.share({ files: [file] }).catch(() => {});
-  d.addEventListener('close', () => setTimeout(() => URL.revokeObjectURL(url), 5000), { once: true }); d.showModal();
-}
-
-/* ---------- 빈 재고표 인쇄 ---------- */
-function askPrint(p) {
-  const st = ['raw', 'done'].filter(s => itemsOf(p, s).length), d = $('#dlg');
-  if (st.length === 1) return printSheet(p, st[0]);
-  d.innerHTML = `<h2>${esc(p)} 빈 재고표</h2><p class="sub" style="margin-bottom:12px">무엇을 셀 표인가요? A4 한 장으로 나와요.</p><div class="pick c3">${[...st.map(s => [s, STAGE[s]]), ['', '둘 다']].map(([v, t]) => `<button data-sheet="${v}" data-of="${esc(p)}"><b>${t}</b></button>`).join('')}</div><p class="f"><button class="btn line" data-a="close">닫기</button></p>`;
-  d.showModal();
-}
-function printSheet(p, stage) {
-  if ($('#dlg').open) $('#dlg').close();
-  const sh = shape(itemsOf(p, stage)), n = sh.rows.length + sh.lists.reduce((a, [, l]) => a + l.length, 0), heads = (sh.rows.length ? 1 : 0) + sh.lists.length;
-  const h = Math.min(14, (272 - 44 - heads * 13) / n).toFixed(2), nm = (i, t) => `<span class="nm">${sw(i)}<span>${esc(t)}</span></span>`;
-  $('#sheet').innerHTML = `<h1>${esc(p)} ${stage ? STAGE[stage] : ''} 재고표</h1><div class="m"><span>날짜</span><span>이름</span></div><p class="g">숫자는 칸 안에 크게 하나만 적어 주세요. 하나도 없으면 0, 세지 않았으면 비워 두세요.</p><div style="--h:${h}mm;--w:${sh.cols.length > 2 ? 48 : 62}mm">
-  ${sh.rows.length ? `<table><thead><tr><th>품목</th>${sh.cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${sh.rows.map(r => `<tr><td>${nm(r.first, r.name)}</td>${r.cells.map(c => `<td${c ? '' : ' class="x"'}></td>`).join('')}</tr>`).join('')}</tbody></table>` : ''}
-  ${sh.lists.map(([s, l]) => `<table><thead><tr><th>${STAGE[s]}</th><th>수량</th></tr></thead><tbody>${l.map(i => `<tr><td>${nm(i, i.name)}</td><td></td></tr>`).join('')}</tbody></table>`).join('')}</div>`;
-  window.print();
-}
-
-/* ---------- 움직임 ---------- */
-const VIEW = { now, photo, write, log, set };
-function go(t) {
-  tab = t; $('#nav').hidden = false;
-  $('#nav').innerHTML = TABS.map(([k, l]) => `<button data-t="${k}" ${k === t ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>${l}</button>`).join('');
-  Promise.resolve(VIEW[t]()).catch(x => toast(x.message)); scrollTo(0, 0);
-}
-document.addEventListener('click', async e => {
-  const b = e.target.closest('button'); if (!b || b.disabled) return; const a = b.dataset;
-  if ('t' in a) { keepWho(); if (a.t === 'now') await load().catch(x => toast(x.message)); if (!$('#login')) go(a.t); }
-  else if ('p' in a) { setProduct(a.p); now(); }
-  else if ('wp' in a) { keepWho(); setProduct(a.wp); write(); }
-  else if ('ws' in a) { keepWho(); wStage = a.ws; mem.set('stage', wStage); write(); }
-  else if ('pm' in a) { keepWho(); P.mode = a.pm; photo(); }
-  else if ('pp' in a) { keepWho(); setProduct(a.pp); photo(); }
-  else if ('ps' in a) { keepWho(); P.stage = a.ps; photo(); }
-  else if ('same' in a) { keepWho(); P.same = a.same === 'true'; photo(); }
-  else if ('del' in a) { keepWho(); URL.revokeObjectURL(P.files[a.del].url); P.files.splice(a.del, 1); photo(); }
-  else if ('sp' in a) { setProduct(a.sp); set(); }
-  else if ('edit' in a) edit(a.edit);
-  else if ('open' in a) openPhoto(a.open);
-  else if ('img' in a) image(a.img);
-  else if ('print' in a) askPrint(a.print);
-  else if ('sheet' in a) printSheet(a.of, a.sheet);
-  else if (a.a === 'close') $('#dlg').close();
-  else if (a.a === 'cancel') { clearP(); photo(); toast('사진은 [기록]에 남아 있어요'); }
-  else if (a.a === 'reread') reread(b);
-  else if (a.a === 'reload') { try { await load(); now(); toast('새로 불러왔어요'); } catch (x) { toast(x.message); } }
-});
-// 다른 사람이 저장한 것도 보이게, 이 화면으로 돌아오면 다시 불러온다
-document.addEventListener('visibilitychange', () => { if (!document.hidden && D && tab === 'now' && !$('#login') && !$('#dlg').open) load().then(() => { if (tab === 'now') now(); }).catch(() => {}); });
-async function start() { await load(); go('now'); }
-api('login').then(r => r.ok ? start() : login()).catch(x => { $('#main').innerHTML = `<p class="card">${esc(x.message)}</p>`; });
-</script>
+<script src="ru.js"></script>
+<script src="app.js"></script>
 </body>
 </html>
