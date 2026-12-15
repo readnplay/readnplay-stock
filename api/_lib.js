@@ -53,13 +53,15 @@ export async function meter(key, limit) {
 
 export const today = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 
-const token = () => crypto.createHmac('sha256', String(process.env.SESSION_SECRET || process.env.APP_PIN)).update('stock:' + process.env.APP_PIN).digest('hex');
+const token = () => crypto.createHmac('sha256', String(process.env.SESSION_SECRET || process.env.APP_PIN)).update('stock:' + process.env.APP_PIN + ':' + (process.env.LINK_KEY || '')).digest('hex');
 const same = (a, b) => {
   const h = s => crypto.createHash('sha256').update(String(s)).digest();
   return crypto.timingSafeEqual(h(a), h(b));
 };
 
 export function checkPin(pin) { return !!process.env.APP_PIN && same(pin, process.env.APP_PIN); }
+// 전용 링크의 열쇠(32자 이상 임의 값). 바꾸면 예전 링크와 로그인이 모두 끊긴다
+export function checkKey(key) { const k = process.env.LINK_KEY || ''; return k.length >= 32 && same(key, k); }
 export function setLogin(res) {
   res.setHeader('Set-Cookie', `stock_auth=${token()}; Path=/; HttpOnly; SameSite=Lax; Max-Age=15552000${process.env.VERCEL ? '; Secure' : ''}`);
 }

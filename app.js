@@ -487,4 +487,6 @@ document.addEventListener('click', async e => {
 // 다른 사람이 저장한 것도 보이게, 이 화면으로 돌아오면 다시 불러온다
 document.addEventListener('visibilitychange', () => { if (!document.hidden && D && tab === 'now' && !$('#login') && !$('#dlg').open) load().then(() => { if (tab === 'now') now(); }).catch(() => {}); });
 async function start() { await load(); go('now'); }
-api('login').then(r => r.ok ? start() : login()).catch(x => { $('#main').innerHTML = `<p class="card">${esc(x.message)}</p>`; });
+// 전용 링크(#k=열쇠)로 열면 비밀번호 없이 바로 들어간다
+const linkKey = /^#k=([\w-]{32,})$/.exec(location.hash)?.[1];
+api('login').then(r => r.ok || !linkKey ? r : api('login', { key: linkKey }).catch(x => (toast(x.message), { ok: false }))).then(r => r.ok ? start() : login()).catch(x => { $('#main').innerHTML = `<p class="card">${esc(x.message)}</p>`; });

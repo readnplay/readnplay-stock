@@ -1,9 +1,14 @@
-import { authed, checkPin, setLogin, meter } from './_lib.js';
+import { authed, checkPin, checkKey, setLogin, meter } from './_lib.js';
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method === 'GET') return res.json({ ok: authed(req) });
   if (req.method !== 'POST') return res.status(405).end();
+  if (req.body?.key) { // 전용 링크로 열기
+    if (!checkKey(req.body.key)) return res.status(401).json({ error: '링크가 바뀌었어요. 새 링크를 받아 주세요' });
+    setLogin(res);
+    return res.json({ ok: true });
+  }
   const hour = new Date().toISOString().slice(0, 13);
   const ip = String(req.headers['x-real-ip'] || 'local');
   if (checkPin(req.body?.pin ?? '')) {
