@@ -1,0 +1,80 @@
+// 공용: 비밀번호 확인, DB 연결(배포 = Neon, 내 PC 시험 = PGlite), 표 만들기
+import crypto from 'node:crypto';
+
+let run, ready;
+
+async function connect() {
+  const url = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+  if (url) {
+    const { neon } = await import('@neondatabase/serverless');
+    const sql = neon(url);
+    return (text, params = []) => sql.query(text, params);
+  }
+  if (process.env.VERCEL) throw new Error('DATABASE_URL 없음');
+  const name = '@electric-sql/pglite';
+  const { PGlite } = await import(name);
+  const db = new PGlite(process.env.PGLITE_DIR || './.localdata/pg');
+  return async (text, params = []) => (await db.query(text, params)).rows;
+}
+
+const SCHEMA = [
+  `create table if not exists items(
+    id text primary key, product text not null, stage text not null check (stage in ('raw','done')),
+    name text not null, col text not null default '', unit text not null default '개', color text not null default '',
+    reorder int, hint text not null default '', sort int not null default 0, active boolean not null default true)`,
+  `create table if not exists photos(
+    id text primary key, at timestamptz not null default now(), who text not null, product text not null default '',
+    stage text not null default '', mode text not null, pages jsonb not null default '[]', result jsonb, saved boolean not null default false)`,
+  `create table if not exists photo_files(photo_id text not null references photos(id), n int not null, data bytea not null, primary key(photo_id, n))`,
+  `create table if not exists counts(
+    id bigserial primary key, item_id text not null references items(id), qty int not null check (qty >= 0), who text not null,
+    at timestamptz not null default now(), source text not null, photo_id text, ai_qty int, verified boolean not null default true,
+    note text not null default '')`,
+  `create index if not exists counts_item on counts(item_id, id desc)`,
+  `create table if not exists naver(no text primary key, product text not null default '', name text not null, stock int, status text, at timestamptz not null default now())`,
+  `create table if not exists meter(k text primary key, n int not null default 0)`,
+];
+
+export async function q(text, params) {
+  run ||= connect();
+  const f = await run;
+  ready ||= (async () => { for (const s of SCHEMA) await f(s); })();
+  try { await ready; } catch (e) { ready = null; throw e; }
+  return f(text, params);
+}
+
+// 시간 단위로 횟수를 세고, 한도를 넘었으면 false
+export async function meter(key, limit) {
+  const [r] = await q(`insert into meter(k,n) values($1,1) on conflict(k) do update set n=meter.n+1 returning n`, [key]);
+  return r.n <= limit;
+}
+
+export const today = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+
+const token = () => crypto.createHmac('sha256', String(process.env.SESSION_SECRET || process.env.APP_PIN)).update('stock:' + process.env.APP_PIN).digest('hex');
+const same = (a, b) => {
+  const h = s => crypto.createHash('sha256').update(String(s)).digest();
+  return crypto.timingSafeEqual(h(a), h(b));
+};
+
+export function checkPin(pin) { return !!process.env.APP_PIN && same(pin, process.env.APP_PIN); }
+export function setLogin(res) {
+  res.setHeader('Set-Cookie', `stock_auth=${token()}; Path=/; HttpOnly; SameSite=Lax; Max-Age=15552000${process.env.VERCEL ? '; Secure' : ''}`);
+}
+export function authed(req) {
+  if (!process.env.APP_PIN) return false; // 비밀번호가 없으면 열지 않는다
+  const m = /(?:^|;\s*)stock_auth=([a-f0-9]+)/.exec(req.headers.cookie || '');
+  return !!m && same(m[1], token());
+}
+
+// 공통 머리: 캐시 금지 + 로그인 확인
+export function guard(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  if (authed(req)) return true;
+  res.status(401).json({ error: '비밀번호가 필요해요' });
+  return false;
+}
+
+export const str = (v, n = 60) => String(v ?? '').trim().slice(0, n);
+export const int = v => (v === null || v === undefined || v === '' || !Number.isFinite(+v)) ? null : Math.min(9999999, Math.max(0, Math.round(+v)));
+export const newId = () => today().replace(/-/g, '') + '-' + crypto.randomBytes(6).toString('hex');
