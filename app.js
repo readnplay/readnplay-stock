@@ -68,7 +68,9 @@ function have(i) {
   return { n: base, left: base === null ? null : Math.max(0, base - out), pct: s.qty !== null ? null : s.pct, est: s.qty === null || (s.source === 'photo' && !s.verified && s.ai_qty === s.qty), base, out, over: base !== null && out > base };
 }
 const val = i => have(i)?.n ?? null;
-const isLow = i => i.reorder !== null && val(i) !== null && val(i) < i.reorder;
+// 발주 기준: 품목에 적은 수 → 같은 제품의 기준 → 100. 이 수 이하로 남으면 알린다
+const ro = i => i.reorder ?? D.items.find(x => x.product === i.product && x.reorder !== null)?.reorder ?? 100;
+const isLow = i => val(i) !== null && val(i) <= ro(i);
 const text = h => h.n === null ? h.pct + '%' : num(h.n);
 
 // 품목을 표 모양으로: 칸 이름(col)이 있으면 이름×칸 표, 없으면 종류별 목록
@@ -119,7 +121,7 @@ function matrix(sh) {
     return `<tr><td><span class="nm">${sw(r.first)}<span>${m ? `<span class="no">${m[1]}</span>${esc(m[2])}` : esc(nm(r.name))}</span></span></td>${r.cells.map(c => `<td>${qty(c, true, max)}</td>`).join('')}${block ? `<td>${k === null ? '<span class="q none">–</span>' : `<span class="q">${num(k)}</span>`}</td>` : ''}</tr>`;
   }).join('')}</tbody></table>`;
 }
-const limit = i => i.reorder !== null ? t`기준 ${num(i.reorder)}` : '';
+const limit = i => t`기준 ${num(ro(i))}`;
 const list = a => `<table class="t"><tbody>${a.map(i => `<tr><td>${label(i, nm(i.name))}</td><td>${qty(i)}</td><td class="w"><span class="when">${limit(i)}</span></td></tr>`).join('')}</tbody></table>`;
 function sums(sh) {
   if (!isBlock(sh.cols)) return null;
@@ -149,8 +151,7 @@ function need(i) {
   if (h.left !== null && o.planned > h.left) add(1, t`로켓 발주 ${num(o.planned)}개보다 적어요`);
   if (left > 0 && days !== null && days <= 21) add(days <= 7 ? 1 : 2, t`지금 속도면 약 ${days}일 치예요`);
   if (h.n === null && left > 0 && left <= 20) add(left <= 10 ? 1 : 2, t`${left}%만 남았어요`);
-  if (h.left > 0 && h.left <= 10 && (i.reorder === null || h.left < i.reorder)) add(1, t`${num(h.left)}개만 남았어요`); // 발주 기준이 없어도 10개 이하면 알린다
-  if (i.reorder !== null && h.left !== null && h.left < i.reorder) add(2, limit(i));
+  if (h.left > 0 && h.left <= ro(i)) { add(1, t`${num(h.left)}개만 남았어요`); why.push(limit(i)); }
   if (lv && h.out && !h.over) why.push(t`판매 빼면 ${num(h.left)}`);
   return lv ? { i, lv, left, text: text(h), why: why.join(' · ') } : null;
 }
@@ -200,7 +201,7 @@ function now() {
     ${sh.rows.length ? matrix(sh) : ''}${sh.lists.filter(x => x[2] === 'done').map(([k, a]) => `<h3>${esc(k)}</h3>${list(a)}`).join('')}${parts(sh)}${soldBox(it)}
     ${nv.length ? `<details><summary>${t`스마트스토어에 적힌 재고 (상품 ${nv.length}개)`}</summary><p class="sub">${t`네이버에 적어 둔 수예요. 실제 재고와 다를 수 있어요. ${time(nv[0].at)}에 읽음`}</p><table class="t"><tbody>${nv.map(n => `<tr><td style="font-size:14px">${esc(n.name)}</td><td><span class="q">${n.stock === null ? '–' : num(n.stock)}</span></td></tr>`).join('')}</tbody></table></details>` : ''}</section>`;
   }).join('')}
-  <p class="sub">${t`큰 숫자는 직접 적은 최종 재고예요. 숫자를 누르면 바로 고칠 수 있어요. ‘판매 빼면’은 참고 수예요. –는 아직 적지 않은 품목, ‘약’은 앱이 어림한 수, ▼는 기준보다 적은 품목이에요. 조립 가능은 뚜껑과 몸체 중 적은 쪽의 수예요.`}</p>${salesNote()}`;
+  <p class="sub">${t`큰 숫자는 직접 적은 최종 재고예요. 숫자를 누르면 바로 고칠 수 있어요. ‘판매 빼면’은 참고 수예요. –는 아직 적지 않은 품목, ‘약’은 앱이 어림한 수, ▼는 기준 이하로 남은 품목이에요. 조립 가능은 뚜껑과 몸체 중 적은 쪽의 수예요.`}</p>${salesNote()}`;
 }
 
 /* ---------- 숫자 적는 표(직접 적기·사진 확인이 함께 씀) ---------- */
@@ -443,8 +444,8 @@ function set() {
   <div class="photos">${refs.map(r => `<figure><img src="/api/photo?ref=${encodeURIComponent(r.id)}" alt="${t`본보기 사진`}" loading="lazy"><button type="button" data-refdel="${esc(r.id)}">${t`지우기`}</button><figcaption class="how">${esc(r.note)}</figcaption></figure>`).join('')}</div>
   ${refs.length < 60 ? `<label class="f"><span class="l">${t`사진 설명 (선택)`}</span><input type="text" id="refnote" maxlength="200" placeholder="${t`예: 빨강 뚜껑 앞면`}"></label><label class="drop" style="min-height:60px;margin-top:8px"><input type="file" accept="image/*" multiple id="reffile">${t`본보기 사진 넣기`}</label>` : ''}</div>
   ${groups.length ? `<form class="card" id="ff"><h2>${t`가득 찼을 때 개수`}</h2><p class="sub">${t`%로 적은 재고를 개수로 바꿀 때 써요. 통 하나가 100%일 때 몇 개인지 적어 주세요.`}</p><table class="t"><tbody>${groups.map(c => { const v = [...new Set(a.filter(i => i.col === c && i.active).map(i => i.full_qty))]; return `<tr><td>${esc(word(c))}</td><td class="in"><input class="n" type="text" inputmode="numeric" maxlength="7" data-full="${esc(c)}" aria-label="${esc(word(c))}" value="${v.length === 1 ? v[0] ?? '' : ''}"></td></tr>`; }).join('')}</tbody></table><button class="btn line" style="margin-top:10px">${t`저장하기`}</button></form>` : ''}
-  <div class="card"><div class="head"><div><h2>${t`품목`}</h2></div><button class="btn" data-edit="">${t`품목 더하기`}</button></div><p class="sub" style="margin-top:6px">${t`품목을 누르면 이름, 발주 기준, 사진 읽을 때 참고할 글을 바꿀 수 있어요. 발주 기준은 2023년 표에서 가져온 값이 많아 확인이 필요해요.`}</p>
-  ${['raw', 'done'].map(s => { const l = a.filter(i => i.stage === s); return l.length ? `<h3>${stageName(s)}</h3>${l.map(i => `<button class="item" data-edit="${esc(i.id)}">${sw(i)}<span>${esc(full(i))}${i.active ? '' : ` <span class="tag">${t`숨김`}</span>`}</span><span class="when">${limit(i) || t`기준 없음`}</span></button>`).join('')}` : ''; }).join('')}</div>`;
+  <div class="card"><div class="head"><div><h2>${t`품목`}</h2></div><button class="btn" data-edit="">${t`품목 더하기`}</button></div><p class="sub" style="margin-top:6px">${t`품목을 누르면 이름, 발주 기준, 사진 읽을 때 참고할 글을 바꿀 수 있어요. 발주 기준 이하로 남으면 재고 현황 맨 위에 떠요.`}</p>
+  ${['raw', 'done'].map(s => { const l = a.filter(i => i.stage === s); return l.length ? `<h3>${stageName(s)}</h3>${l.map(i => `<button class="item" data-edit="${esc(i.id)}">${sw(i)}<span>${esc(full(i))}${i.active ? '' : ` <span class="tag">${t`숨김`}</span>`}</span><span class="when">${limit(i)}</span></button>`).join('')}` : ''; }).join('')}</div>`;
   const rf = $('#reffile');
   if (rf) rf.onchange = async () => {
     if (!rf.files[0]) return; rf.disabled = true;
@@ -528,7 +529,7 @@ function draw(p) {
     for (const i of l) { const cy = y + RH / 2; T(nm(i.name), M, cy, 29, { m: 560 }); put(i, W - M - 210, cy); T(limit(i), W - M, cy, 24, { a: 'right', c: '#646a72', m: 190 }); y += RH; line(y - 1); }
     y += 4;
   }
-  T(t`– 아직 적지 않음     약 앱이 어림한 수     ▼ 기준보다 적음`, M, H - 36, 22, { c: '#646a72' });
+  T(t`– 아직 적지 않음     약 앱이 어림한 수     ▼ 기준 이하`, M, H - 36, 22, { c: '#646a72' });
   return c;
 }
 async function image(p) {
