@@ -68,7 +68,8 @@ const filesOf = async id => (await q(`select ${B64} as d from photo_files where 
 
 // 본보기: 설정에 넣어 둔 제품 사진 + 사람이 제품을 확인하고 저장한 실물 사진(쓸수록 늘어난다)
 async function lookalikes(product) {
-  const refs = await q(`select product, note, ${B64} as d from (select *, row_number() over(partition by product order by at desc) as r from refs where $1='' or product=$1) x where r<=$2 order by product, at`, [product, product ? 6 : 3]);
+  // 한 번에 보내는 수에는 한도가 있다(요금과 시간): 제품을 알면 그 제품 30장, 모르면 제품마다 돌아가며 모두 40장
+  const refs = await q(`select * from (select product, note, at, ${B64} as d from (select *, row_number() over(partition by product order by at desc) as r from refs where $1='' or product=$1) x order by r, product limit $2) y order by product, at`, [product, product ? 30 : 40]);
   const seen = await q(`select p.product, ${B64} as d from (select distinct on (product) * from photos where saved and mode='count' and product<>'' and ($1='' or product=$1) order by product, at desc) p join photo_files f on f.photo_id=p.id and f.n=0 order by p.at desc limit 5`, [product]);
   return [
     ...refs.flatMap(r => [{ type: 'text', text: `본보기 사진 — ${r.product}${r.note ? ': ' + r.note : ''}` }, img(r.d)]),

@@ -18,7 +18,7 @@ export default async function handler(req, res) {
         photos: await q(`select id, at, who, product, stage, mode, saved, jsonb_array_length(pages) as pages, (result is not null) as read from photos order by at desc limit 60`),
       });
     }
-    const [items, stock, naver, skill, refs, terms] = await Promise.all([
+    const [items, stock, naver, skill, refs, terms, sold, state] = await Promise.all([
       q('select * from items order by sort, id'),
       q(`select distinct on (item_id) item_id, qty, pct, who, at, source, photo_id, verified from counts order by item_id, id desc`),
       q('select * from naver order by product, name'),
@@ -26,8 +26,17 @@ export default async function handler(req, res) {
          from counts c join items i on i.id=c.item_id where c.source='photo' and c.verified and c.qty is not null and c.ai_qty is not null group by i.product`),
       q('select id, product, note from refs order by product, at'),
       q('select ko, ru from terms'),
+      // 마지막으로 센 뒤에 나간 양(오후 1시 전에 세면 그날 판매부터, 그 뒤면 다음 날부터). 승인 전 로켓 입고는 승인분과 겹치는 만큼 뺀다
+      q(`with c as (select distinct on (item_id) item_id, ((at at time zone 'Asia/Seoul') + interval '11 hours')::date as cut from counts order by item_id, id desc),
+         o as (select item_id, day, qty, channel='쿠팡로켓' as rk from sales
+           union all select r.item_id, r.day, greatest(0, r.qty - coalesce((select sum(s.qty) from sales s where s.po=r.po and s.item_id=r.item_id), 0)), true from rocket r),
+         a as (select o.item_id, coalesce(sum(o.qty) filter (where o.day >= c.cut), 0)::float as since, coalesce(sum(o.qty) filter (where o.day > (now() at time zone 'Asia/Seoul')::date - 30), 0)::float as m30,
+           coalesce(sum(o.qty) filter (where o.rk and o.day > (now() at time zone 'Asia/Seoul')::date - 30), 0)::float as rocket30 from o left join c using(item_id) group by o.item_id),
+         p as (select item_id, sum(planned)::int as planned from rocket where planned > 0 group by item_id)
+         select item_id, coalesce(since, 0) as since, coalesce(m30, 0) as m30, coalesce(rocket30, 0) as rocket30, coalesce(planned, 0) as planned from a full join p using(item_id)`),
+      q('select k, v, at, at < now() - interval \'1 hour\' as old from state'),
     ]);
-    return res.json({ items, stock, naver, skill, refs, terms: Object.fromEntries(terms.map(t => [t.ko, t.ru])), ai: !!process.env.ANTHROPIC_API_KEY || !!process.env.AI_MOCK });
+    return res.json({ items, stock, naver, skill, refs, terms: Object.fromEntries(terms.map(t => [t.ko, t.ru])), sold, state: Object.fromEntries(state.map(s => [s.k, s])), auto: !!process.env.SALES_URL, ai: !!process.env.ANTHROPIC_API_KEY || !!process.env.AI_MOCK });
   }
   if (req.method !== 'POST') return res.status(405).end();
   const b = req.body || {};
@@ -90,7 +99,7 @@ export default async function handler(req, res) {
     const data = old ? old.d : b.data;
     if (!product || !JPEG(data)) return res.status(400).json({ error: '사진을 다시 골라 주세요' });
     const [{ n }] = await q('select count(*)::int as n from refs where product=$1', [product]);
-    if (n >= 6) return res.status(400).json({ error: '본보기 사진은 제품마다 6장까지예요. 하나를 지우고 넣어 주세요' });
+    if (n >= 60) return res.status(400).json({ error: '본보기 사진은 제품마다 60장까지예요. 하나를 지우고 넣어 주세요' });
     const id = newId();
     await q(`insert into refs(id, product, note, data) values($1,$2,$3,decode($4,'base64'))`, [id, product, str(b.note, 200), data]);
     return res.json({ ok: true, id });

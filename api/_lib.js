@@ -34,6 +34,13 @@ const SCHEMA = [
   `create table if not exists naver(no text primary key, product text not null default '', name text not null, stock int, status text, at timestamptz not null default now())`,
   `create table if not exists refs(id text primary key, product text not null, note text not null default '', at timestamptz not null default now(), data bytea not null)`,
   `create table if not exists terms(ko text primary key, ru text not null)`,
+  // 판매로 나간 양. po = 쿠팡 로켓 발주번호(승인 전 입고와 두 번 빼지 않으려고)
+  `create table if not exists sales(day date not null, channel text not null, item_id text not null, qty numeric not null, po text not null default '')`,
+  `create index if not exists sales_item on sales(item_id, day)`,
+  // 매출 자료의 제품 이름 → 재고 품목. channel '' = 모든 판매처, item_id '' = 재고에서 빼지 않는 상품
+  `create table if not exists sale_map(channel text not null default '', product text not null, variant text not null default '', item_id text not null, n numeric not null default 1, primary key(channel, product, variant, item_id))`,
+  `create table if not exists rocket(po text not null, item_id text not null, qty int not null, planned int not null, day date not null, primary key(po, item_id))`,
+  `create table if not exists state(k text primary key, v jsonb not null, at timestamptz not null default now())`,
   `create table if not exists meter(k text primary key, n int not null default 0)`,
 ];
 

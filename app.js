@@ -26,7 +26,7 @@ const ICON = {
   set: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
 };
 const svg = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
-let D, S = {}, tab = 'now', product = mem.get('product');
+let D, S = {}, O = {}, tab = 'now', product = mem.get('product');
 
 async function api(path, body) {
   let r;
@@ -41,12 +41,20 @@ let toastT;
 function toast(m) { const e = $('#toast'); e.textContent = m; e.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { e.hidden = true; }, 3500); }
 async function load() {
   D = await api('data');
-  S = Object.fromEntries(D.stock.map(s => [s.item_id, s]));
+  S = Object.fromEntries(D.stock.map(s => [s.item_id, s])); O = Object.fromEntries((D.sold || []).map(s => [s.item_id, s]));
+  freshSales();
+}
+// 판매 자료가 1시간 넘게 묵었으면 뒤에서 새로 읽고 화면을 고친다
+let salesT = 0;
+function freshSales() {
+  const s = D.state?.sales; if (!D.auto || (s && !s.old) || Date.now() - salesT < 600e3) return;
+  salesT = Date.now();
+  api('sales', {}).then(load).then(() => { if (tab === 'now' && !$('#login') && !$('#dlg').open) now(); }).catch(() => {});
 }
 const products = () => [...new Set(D.items.filter(i => i.active).map(i => i.product))];
 const itemsOf = (p, stage) => D.items.filter(i => i.active && i.product === p && (!stage || i.stage === stage));
 const sw = i => i.color ? `<span class="sw" style="background:${esc(i.color)}"></span>` : '';
-const full = i => nm(i.name) + (i.col ? (ru() ? ' · ' : ' ') + word(i.col).toLowerCase() : '');
+const full = i => nm(i.name) + (i.col ? (ru() ? ' · ' + word(i.col).toLowerCase() : ' ' + i.col) : '');
 const label = (i, text) => `<span class="nm">${sw(i)}<span>${esc(text)}</span></span>`;
 const top_ = (title, extra = '') => `<div class="top"><h1>${title}</h1>${extra}<button class="btn line" data-a="lang" lang="${ru() ? 'ko' : 'ru'}">${ru() ? '한국어' : 'Русский'}</button></div>`;
 function setProduct(p) { product = p; mem.set('product', p); }
@@ -55,8 +63,9 @@ function setProduct(p) { product = p; mem.set('product', p); }
 // %로 적은 품목은 [품목 설정]에 '가득 찼을 때 개수'가 있으면 개수로 바꿔 보여 준다
 function have(i) {
   const s = i && S[i.id]; if (!s) return null;
-  if (s.qty !== null) return { n: s.qty, pct: null, est: s.source === 'photo' && !s.verified };
-  return { n: i.full_qty ? Math.round(i.full_qty * s.pct / 100) : null, pct: s.pct, est: true };
+  const base = s.qty !== null ? s.qty : i.full_qty ? Math.round(i.full_qty * s.pct / 100) : null, out = O[i.id]?.since || 0;
+  // 센 수에서 그 뒤 판매된 양을 뺀다. 0 밑으로 내려가면 만든 양이 더해지지 않은 것이라 다시 세어야 한다
+  return { n: base === null ? null : Math.max(0, base - out), pct: s.qty !== null ? null : s.pct, est: s.qty === null || (s.source === 'photo' && !s.verified), base, out, over: base !== null && out > base };
 }
 const val = i => have(i)?.n ?? null;
 const isLow = i => i.reorder !== null && val(i) !== null && val(i) < i.reorder;
@@ -121,21 +130,52 @@ function lastOf(items) {
   const s = items.map(i => S[i.id]).filter(Boolean).sort((a, b) => a.at < b.at ? 1 : -1)[0];
   return s ? t`마지막 점검 ${day(s.at)} ${s.who}` : t`아직 센 적이 없어요`;
 }
+// 제품마다: 무엇이 얼마나 팔려서 빠졌는지
+function soldBox(it) {
+  const a = it.filter(i => O[i.id] && (O[i.id].m30 || O[i.id].planned || O[i.id].since)); if (!a.length) return '';
+  const pl = a.filter(i => O[i.id].planned);
+  return `<details class="sold"><summary>${t`판매로 나간 양`}</summary><table class="t s3"><thead><tr><th></th><th>${t`최근 30일`}</th><th>${t`센 뒤 뺀 수`}</th></tr></thead><tbody>${a.map(i => { const o = O[i.id], h = have(i);
+    return `<tr><td>${label(i, full(i))}</td><td><span class="q">${num(o.m30)}</span>${o.rocket30 ? `<span class="last">${t`로켓 ${num(o.rocket30)}`}</span>` : ''}</td><td><span class="q${h && h.base !== null ? '' : ' none'}">${h && h.base !== null ? (h.out ? '−' + num(h.out) : 0) : '–'}</span>${h && h.over ? `<span class="last bad">${t`다시 세어 주세요`}</span>` : ''}</td></tr>`; }).join('')}</tbody></table>
+    ${pl.length ? `<p class="msg">${t`쿠팡 로켓으로 곧 나갈 양`}: ${pl.map(i => esc(full(i)) + ' ' + num(O[i.id].planned)).join(', ')}</p>` : ''}</details>`;
+}
+// 빨리 챙길 품목: 1 = 지금 바로, 2 = 곧. 남은 수, 최근 30일 판매 속도, 로켓 발주, 발주 기준으로 정한다
+function need(i) {
+  const h = have(i), o = O[i.id] || {}; if (!h) return null;
+  const left = h.n ?? h.pct, days = h.n !== null && o.m30 > 0 ? Math.floor(h.n / (o.m30 / 30)) : null, why = []; let lv = 0;
+  const add = (l, w) => { lv = lv ? Math.min(lv, l) : l; why.push(w); };
+  if (h.over) add(1, t`판매가 센 수보다 많아요. 다시 세어 주세요`); else if (left === 0) add(1, t`하나도 없어요`);
+  if (h.n !== null && o.planned > h.n) add(1, t`로켓 발주 ${num(o.planned)}개보다 적어요`);
+  if (left > 0 && days !== null && days <= 21) add(days <= 7 ? 1 : 2, t`지금 속도면 약 ${days}일 치예요`);
+  if (h.n === null && left > 0 && left <= 20) add(left <= 10 ? 1 : 2, t`${left}%만 남았어요`);
+  if (isLow(i)) add(2, limit(i));
+  return lv ? { i, lv, left, text: text(h), why: why.join(' · ') } : null;
+}
+function urgent() {
+  const it = D.items.filter(i => i.active), a = it.map(need).filter(Boolean).sort((x, y) => x.lv - y.lv || x.left - y.left);
+  const blind = it.filter(i => !have(i) && O[i.id]?.m30).sort((x, y) => O[y.id].m30 - O[x.id].m30), counted = it.some(have);
+  const row = x => `<button class="item" data-p="${esc(x.i.product)}"><span>${label(x.i, word(x.i.product) + ' · ' + full(x.i))}<span class="sub">${esc(x.why)}</span></span><span class="tag ${x.lv === 1 ? 'bad' : 'warn'}">${x.lv === 1 ? t`지금 바로` : t`곧`}</span><span class="q${x.lv === 1 ? ' low' : ''}">${x.text}</span></button>`;
+  return `<section class="card urgent"><h2>${t`빨리 발주 챙길 것`}${a.length ? ` <span class="tag bad">${a.length}</span>` : ''}</h2>
+  ${a.length ? a.slice(0, 6).map(row).join('') + (a.length > 6 ? `<details><summary>${t`${a.length - 6}개 더 보기`}</summary>${a.slice(6).map(row).join('')}</details>` : '') : `<p class="sub">${counted ? t`센 품목 중에는 급한 것이 없어요.` : t`재고를 세어 적으면 급한 품목을 알려 드려요.`}</p>`}
+  ${blind.length ? `<p class="msg warn">${t`많이 팔리는데 아직 세지 않았어요`}: ${blind.slice(0, 5).map(i => `${esc(word(i.product) + ' ' + full(i))} (${t`30일 ${num(O[i.id].m30)}개`})`).join(', ')}</p>` : ''}</section>`;
+}
+function salesNote() {
+  const s = D.state?.sales; if (!s) return '';
+  const f = D.state.sales_fail, bad = f && f.at > s.at;
+  return `<p class="sub">${t`판매는 네이버, 쿠팡, 지마켓 등 매출 자료에서 읽어요. ${time(s.at)}에 읽음.`} ${s.v.away ? t`네이버 창고에서 나가는 N배송은 빼지 않아요(최근 30일 ${num(s.v.away)}개).` : ''}</p>${bad ? `<p class="msg bad">${t`판매 자료를 새로 읽지 못했어요. 마지막으로 읽은 판매까지만 뺐어요`}</p>` : ''}${s.v.left?.length ? `<details><summary>${t`재고 품목과 연결되지 않은 판매 ${s.v.left.length}가지`}</summary><p class="sub" lang="ko">${s.v.left.map(x => `${esc(x.name)} ${num(x.qty)}`).join(', ')}</p></details>` : ''}`;
+}
 function now() {
   const ps = products(), on = ps.includes(product) ? product : '', show = on ? [on] : ps;
-  const low = D.items.filter(i => i.active && isLow(i) && show.includes(i.product));
-  $('#main').innerHTML = `${top_(t`재고 현황`)}
+  $('#main').innerHTML = `${top_(t`재고 현황`)}${urgent()}
   <div class="chips" style="margin-bottom:14px">${['', ...ps].map(p => `<button class="chip" data-p="${esc(p)}" aria-pressed="${on === p}">${p ? esc(word(p)) : t`전체`}</button>`).join('')}</div>
-  ${low.length ? `<details class="card" style="padding:6px 16px"><summary><span class="tag bad">▼ ${t`부족`}</span> ${t`기준보다 적은 품목 ${low.length}개`}</summary><table class="t"><tbody>${low.map(i => `<tr><td>${label(i, (on ? '' : word(i.product) + ' · ') + full(i))}</td><td><span class="q low">${num(val(i))}</span></td><td class="w"><span class="when">${limit(i)}</span></td></tr>`).join('')}</tbody></table><p class="sub" style="padding:8px 0">${t`기준 숫자는 [품목 설정]에서 바꿀 수 있어요.`}</p></details>` : ''}
   ${show.map(p => {
     const it = itemsOf(p), sh = shape(it), su = sums(sh), nv = D.naver.filter(n => n.product === p), pct = it.some(i => have(i) && have(i).n === null);
     return `<section class="card"><div class="head"><div><h2>${esc(word(p))}</h2><p class="sub">${esc(lastOf(it))}</p></div><div class="btns"><button class="btn line" data-img="${esc(p)}">${t`이미지로 저장`}</button><button class="btn line" data-print="${esc(p)}">${t`빈 재고표 인쇄`}</button></div></div>
     ${pct ? `<p class="msg">${t`%는 얼마나 차 있는지예요. [품목 설정]에 가득 찼을 때 개수를 적으면 개수로 보여 드려요.`}</p>` : ''}
     ${su ? `<div class="sums" style="grid-template-columns:repeat(${su.length},1fr)">${su.map(([k, v]) => `<div><b>${v === null ? '–' : num(v)}</b><span>${esc(k)}</span></div>`).join('')}</div>` : ''}
-    ${sh.rows.length ? matrix(sh) : ''}${sh.lists.map(([s, a]) => `<h3>${stageName(s)}</h3>${list(a)}`).join('')}
+    ${sh.rows.length ? matrix(sh) : ''}${sh.lists.map(([s, a]) => `<h3>${stageName(s)}</h3>${list(a)}`).join('')}${soldBox(it)}
     ${nv.length ? `<details><summary>${t`스마트스토어에 적힌 재고 (상품 ${nv.length}개)`}</summary><p class="sub">${t`네이버에 적어 둔 수예요. 실제 재고와 다를 수 있어요. ${time(nv[0].at)}에 읽음`}</p><table class="t"><tbody>${nv.map(n => `<tr><td style="font-size:14px">${esc(n.name)}</td><td><span class="q">${n.stock === null ? '–' : num(n.stock)}</span></td></tr>`).join('')}</tbody></table></details>` : ''}</section>`;
   }).join('')}
-  <p class="sub">${t`–는 아직 세지 않은 품목, ‘약’은 어림한 수, ▼는 기준보다 적은 품목이에요. 조립 가능은 뚜껑과 몸체 중 적은 쪽의 수예요.`}</p>`;
+  <p class="sub">${t`–는 아직 세지 않은 품목, ‘약’은 어림한 수, ▼는 기준보다 적은 품목이에요. 조립 가능은 뚜껑과 몸체 중 적은 쪽의 수예요.`}</p>${salesNote()}`;
 }
 
 /* ---------- 숫자 적는 표(직접 적기·사진 확인이 함께 씀) ---------- */
@@ -338,16 +378,21 @@ function set() {
   const groups = [...new Set(a.filter(i => i.col && i.active).map(i => i.col))];
   $('#main').innerHTML = `${top_(t`품목 설정`)}
   <div class="card">${chips(ps, p, 'sp')}</div>
-  <div class="card"><h2>${t`본보기 사진`}</h2><p class="sub">${t`이 제품이 어떻게 생겼는지 보여 주는 사진이에요. 많이 넣을수록 사진만 보고 잘 알아봐요. 6장까지 넣을 수 있어요.`}</p>
-  <div class="photos">${refs.map(r => `<figure><img src="/api/photo?ref=${encodeURIComponent(r.id)}" alt="${t`본보기 사진`}"><button type="button" data-refdel="${esc(r.id)}">${t`지우기`}</button><figcaption class="how">${esc(r.note)}</figcaption></figure>`).join('')}</div>
-  ${refs.length < 6 ? `<label class="f"><span class="l">${t`사진 설명 (선택)`}</span><input type="text" id="refnote" maxlength="200" placeholder="${t`예: 빨강 뚜껑 앞면`}"></label><label class="drop" style="min-height:60px;margin-top:8px"><input type="file" accept="image/*" id="reffile">${t`본보기 사진 넣기`}</label>` : ''}</div>
+  <div class="card"><h2>${t`본보기 사진`} <span class="tag">${refs.length}/60</span></h2><p class="sub">${t`이 제품이 어떻게 생겼는지 보여 주는 사진이에요. 많이 넣을수록 사진만 보고 잘 알아봐요. 한 번에 여러 장을 고를 수 있고, 60장까지 넣을 수 있어요.`}</p>
+  <div class="photos">${refs.map(r => `<figure><img src="/api/photo?ref=${encodeURIComponent(r.id)}" alt="${t`본보기 사진`}" loading="lazy"><button type="button" data-refdel="${esc(r.id)}">${t`지우기`}</button><figcaption class="how">${esc(r.note)}</figcaption></figure>`).join('')}</div>
+  ${refs.length < 60 ? `<label class="f"><span class="l">${t`사진 설명 (선택)`}</span><input type="text" id="refnote" maxlength="200" placeholder="${t`예: 빨강 뚜껑 앞면`}"></label><label class="drop" style="min-height:60px;margin-top:8px"><input type="file" accept="image/*" multiple id="reffile">${t`본보기 사진 넣기`}</label>` : ''}</div>
   ${groups.length ? `<form class="card" id="ff"><h2>${t`가득 찼을 때 개수`}</h2><p class="sub">${t`%로 적은 재고를 개수로 바꿀 때 써요. 통 하나가 100%일 때 몇 개인지 적어 주세요.`}</p><table class="t"><tbody>${groups.map(c => { const v = [...new Set(a.filter(i => i.col === c && i.active).map(i => i.full_qty))]; return `<tr><td>${esc(word(c))}</td><td class="in"><input class="n" type="text" inputmode="numeric" maxlength="7" data-full="${esc(c)}" aria-label="${esc(word(c))}" value="${v.length === 1 ? v[0] ?? '' : ''}"></td></tr>`; }).join('')}</tbody></table><button class="btn line" style="margin-top:10px">${t`저장하기`}</button></form>` : ''}
   <div class="card"><div class="head"><div><h2>${t`품목`}</h2></div><button class="btn" data-edit="">${t`품목 더하기`}</button></div><p class="sub" style="margin-top:6px">${t`품목을 누르면 이름, 발주 기준, 사진 읽을 때 참고할 글을 바꿀 수 있어요. 발주 기준은 2023년 표에서 가져온 값이 많아 확인이 필요해요.`}</p>
   ${['raw', 'done'].map(s => { const l = a.filter(i => i.stage === s); return l.length ? `<h3>${stageName(s)}</h3>${l.map(i => `<button class="item" data-edit="${esc(i.id)}">${sw(i)}<span>${esc(full(i))}${i.active ? '' : ` <span class="tag">${t`숨김`}</span>`}</span><span class="when">${limit(i) || t`기준 없음`}</span></button>`).join('')}` : ''; }).join('')}</div>`;
   const rf = $('#reffile');
   if (rf) rf.onchange = async () => {
     if (!rf.files[0]) return; rf.disabled = true;
-    try { const [data] = await shrink([rf.files[0]], true); await api('data', { op: 'ref_add', product: p, note: $('#refnote').value, data }); await load(); if (tab === 'set') set(); toast(t`저장했어요`); } catch (x) { rf.disabled = false; toast(x.message); }
+    const fs = [...rf.files], note = $('#refnote').value; let n = 0, err = '';
+    for (const f of fs) {
+      toast(t`${fs.length}장 중 ${n + 1}장째 올리는 중이에요`);
+      try { const [data] = await shrink([f], true); await api('data', { op: 'ref_add', product: p, note, data }); n++; } catch (x) { err = x.message; break; }
+    }
+    await load().catch(() => {}); if (tab === 'set') set(); toast((n ? t`${n}장을 저장했어요` : '') + (err ? ' ' + err : ''));
   };
   const ff = $('#ff');
   if (ff) ff.onsubmit = async e => {
