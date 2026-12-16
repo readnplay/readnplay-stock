@@ -149,6 +149,7 @@ function need(i) {
   if (h.left !== null && o.planned > h.left) add(1, t`로켓 발주 ${num(o.planned)}개보다 적어요`);
   if (left > 0 && days !== null && days <= 21) add(days <= 7 ? 1 : 2, t`지금 속도면 약 ${days}일 치예요`);
   if (h.n === null && left > 0 && left <= 20) add(left <= 10 ? 1 : 2, t`${left}%만 남았어요`);
+  if (h.left > 0 && h.left <= 10 && (i.reorder === null || h.left < i.reorder)) add(1, t`${num(h.left)}개만 남았어요`); // 발주 기준이 없어도 10개 이하면 알린다
   if (i.reorder !== null && h.left !== null && h.left < i.reorder) add(2, limit(i));
   if (lv && h.out && !h.over) why.push(t`판매 빼면 ${num(h.left)}`);
   return lv ? { i, lv, left, text: text(h), why: why.join(' · ') } : null;
