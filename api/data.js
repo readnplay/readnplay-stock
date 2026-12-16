@@ -20,7 +20,7 @@ export default async function handler(req, res) {
     }
     const [items, stock, naver, skill, refs, terms, sold, state] = await Promise.all([
       q('select * from items order by sort, id'),
-      q(`select distinct on (item_id) item_id, qty, pct, who, at, source, photo_id, verified from counts order by item_id, id desc`),
+      q(`select distinct on (item_id) item_id, qty, pct, who, at, source, photo_id, ai_qty, verified from counts order by item_id, id desc`),
       q('select * from naver order by product, name'),
       q(`select i.product, count(*)::int as n, round(avg(abs(c.ai_qty-c.qty)::numeric / greatest(c.qty,1))*100)::int as diff
          from counts c join items i on i.id=c.item_id where c.source='photo' and c.verified and c.qty is not null and c.ai_qty is not null group by i.product`),
@@ -66,26 +66,28 @@ export default async function handler(req, res) {
   if (b.op === 'item') {
     const i = b.item || {};
     const v = [str(i.product, 30), i.stage === 'raw' ? 'raw' : 'done', str(i.name, 40), str(i.col, 20), str(i.unit, 10) || '개',
-      /^#[0-9a-f]{6}$/i.test(i.color || '') ? i.color : '', int(i.reorder), str(i.hint, 300), i.active !== false, int(i.full_qty) || null];
+      /^#[0-9a-f]{6}$/i.test(i.color || '') ? i.color : '', int(i.reorder), str(i.hint, 300), i.active !== false, int(i.full_qty) || null, str(i.part, 30)];
     if (!v[0] || !v[2]) return res.status(400).json({ error: '제품과 품목 이름을 적어 주세요' });
     if (i.ru !== undefined) await setTerms({ [bare(v[2])]: i.ru, ...(v[3] && i.col_ru !== undefined ? { [v[3]]: i.col_ru } : {}) });
     if (i.id) {
-      const r = await q(`update items set product=$1, stage=$2, name=$3, col=$4, unit=$5, color=$6, reorder=$7, hint=$8, active=$9, full_qty=$10 where id=$11 returning id`, [...v, str(i.id)]);
+      const r = await q(`update items set product=$1, stage=$2, name=$3, col=$4, unit=$5, color=$6, reorder=$7, hint=$8, active=$9, full_qty=$10, part=$11 where id=$12 returning id`, [...v, str(i.id)]);
       if (!r.length) return res.status(404).json({ error: '품목을 찾지 못했어요' });
       return res.json({ ok: true, id: r[0].id });
     }
     const id = newId();
-    await q(`insert into items(product, stage, name, col, unit, color, reorder, hint, active, full_qty, id, sort)
-      values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11, coalesce((select max(sort)+1 from items where product=$1), (select coalesce(max(sort),0)+100 from items)))`, [...v, id]);
+    await q(`insert into items(product, stage, name, col, unit, color, reorder, hint, active, full_qty, part, id, sort)
+      values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12, coalesce((select max(sort)+1 from items where product=$1), (select coalesce(max(sort),0)+100 from items)))`, [...v, id]);
     return res.json({ ok: true, id });
   }
 
   if (b.op === 'seed') { // 처음 품목 넣기: 이미 있는 품목은 건드리지 않는다
     const rows = (Array.isArray(b.items) ? b.items : []).slice(0, 500);
-    const r = await q(`insert into items(id, product, stage, name, col, unit, color, reorder, hint, sort)
-      select r.id, r.product, r.stage, r.name, coalesce(r.col,''), coalesce(r.unit,'개'), coalesce(r.color,''), r.reorder, coalesce(r.hint,''), r.sort
-      from jsonb_to_recordset($1::jsonb) as r(id text, product text, stage text, name text, col text, unit text, color text, reorder int, hint text, sort int)
+    const r = await q(`insert into items(id, product, stage, name, col, unit, color, reorder, hint, part, sort)
+      select r.id, r.product, r.stage, r.name, coalesce(r.col,''), coalesce(r.unit,'개'), coalesce(r.color,''), r.reorder, coalesce(r.hint,''), coalesce(r.part,''), r.sort
+      from jsonb_to_recordset($1::jsonb) as r(id text, product text, stage text, name text, col text, unit text, color text, reorder int, hint text, part text, sort int)
       on conflict(id) do nothing returning id`, [JSON.stringify(rows)]);
+    // 구성품 묶음이 비어 있는 품목에만 채운다(화면에서 고친 것은 그대로)
+    await q(`update items i set part=r.part from jsonb_to_recordset($1::jsonb) as r(id text, part text) where i.id=r.id and i.part='' and r.part<>''`, [JSON.stringify(rows)]);
     return res.json({ ok: true, added: r.length });
   }
 

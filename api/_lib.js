@@ -30,6 +30,7 @@ const SCHEMA = [
     id bigserial primary key, item_id text not null references items(id), qty int check (qty >= 0), pct int check (pct between 0 and 100), who text not null,
     at timestamptz not null default now(), source text not null, photo_id text, ai_qty int, verified boolean not null default true,
     note text not null default '', check (qty is not null or pct is not null))`,
+  `alter table items add column if not exists part text not null default ''`, // 구성품 묶음(글자, 카드, 포장 …)
   `create index if not exists counts_item on counts(item_id, id desc)`,
   `create table if not exists naver(no text primary key, product text not null default '', name text not null, stock int, status text, at timestamptz not null default now())`,
   `create table if not exists refs(id text primary key, product text not null, note text not null default '', at timestamptz not null default now(), data bytea not null)`,

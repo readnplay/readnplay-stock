@@ -17,7 +17,7 @@ const num = n => Number(n).toLocaleString('ko-KR');
 const part = (d, o) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Seoul', ...o }).format(new Date(d));
 const day = d => ru() ? part(d, { day: '2-digit', month: '2-digit' }).replace('/', '.') : part(d, { month: 'numeric' }) + '/' + part(d, { day: 'numeric' });
 const time = d => day(d) + ' ' + part(d, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
-const stageName = s => s === 'raw' ? t`원재료·부품` : s === 'done' ? t`완제품` : '';
+const stageName = s => s === 'raw' ? t`구성품` : s === 'done' ? t`완제품` : '';
 const srcName = s => ({ manual: t`직접 적음`, sheet: t`손글씨 사진`, photo: t`실물 사진`, auto: t`사진`, count: t`실물 사진` }[s] || '');
 
 const ICON = {
@@ -64,8 +64,8 @@ function setProduct(p) { product = p; mem.set('product', p); }
 function have(i) {
   const s = i && S[i.id]; if (!s) return null;
   const base = s.qty !== null ? s.qty : i.full_qty ? Math.round(i.full_qty * s.pct / 100) : null, out = O[i.id]?.since || 0;
-  // 센 수에서 그 뒤 판매된 양을 뺀다. 0 밑으로 내려가면 만든 양이 더해지지 않은 것이라 다시 세어야 한다
-  return { n: base === null ? null : Math.max(0, base - out), pct: s.qty !== null ? null : s.pct, est: s.qty === null || (s.source === 'photo' && !s.verified), base, out, over: base !== null && out > base };
+  // n = 사람이 마지막으로 적은 최종본(판매로 저절로 바뀌지 않는다), left = 그 뒤 판매를 뺀 참고 수
+  return { n: base, left: base === null ? null : Math.max(0, base - out), pct: s.qty !== null ? null : s.pct, est: s.qty === null || (s.source === 'photo' && !s.verified && s.ai_qty === s.qty), base, out, over: base !== null && out > base };
 }
 const val = i => have(i)?.n ?? null;
 const isLow = i => i.reorder !== null && val(i) !== null && val(i) < i.reorder;
@@ -77,7 +77,9 @@ function shape(items) {
   return {
     cols,
     rows: names.map(n => ({ name: n, first: g.find(i => i.name === n), cells: cols.map(c => g.find(i => i.name === n && i.col === c)) })),
-    lists: ['raw', 'done'].map(s => [s, items.filter(i => !i.col && i.stage === s)]).filter(x => x[1].length),
+    // 완제품 먼저, 그다음 구성품을 묶음(글자, 카드, 포장 …)별로: [제목, 품목들, 종류]
+    lists: [['done', ''], ...[...new Set(items.filter(i => !i.col && i.stage === 'raw').map(i => i.part || ''))].map(k => ['raw', k])]
+      .map(([s, k]) => [k ? word(k) : stageName(s), items.filter(i => !i.col && i.stage === s && (s === 'done' || (i.part || '') === k)), s]).filter(x => x[1].length),
   };
 }
 const isBlock = cols => cols.includes('뚜껑') && cols.includes('몸체');
@@ -105,9 +107,9 @@ function login() {
 function qty(i, bar, max) {
   if (!i) return '';
   const h = have(i);
-  if (!h) return `<span class="q none">–</span>${bar ? '<span class="bar"></span>' : ''}`;
+  if (!h) return `<button type="button" class="q none" data-fix="${esc(i.id)}" aria-label="${esc(full(i))}">–</button>${bar ? '<span class="bar"></span>' : ''}`;
   const low = isLow(i), w = h.n === null ? h.pct : max ? h.n / max * 100 : 0;
-  return `<span class="q${low ? ' low' : ''}">${h.est && h.n !== null ? `<small>${t`약`} </small>` : ''}${text(h)}${low ? '<small class="low"> ▼</small>' : ''}</span>${bar ? `<span class="bar"><i style="width:${w ? Math.max(3, w) : 0}%;background:${esc(i.color || '#7b93b3')}"></i></span>` : ''}`;
+  return `<button type="button" class="q${low ? ' low' : ''}" data-fix="${esc(i.id)}">${h.est && h.n !== null ? `<small>${t`약`} </small>` : ''}${text(h)}${low ? '<small class="low"> ▼</small>' : ''}</button>${h.out && h.n !== null ? `<span class="last">${t`판매 빼면 ${num(h.left)}`}</span>` : ''}${bar ? `<span class="bar"><i style="width:${w ? Math.max(3, w) : 0}%;background:${esc(i.color || '#7b93b3')}"></i></span>` : ''}`;
 }
 const maxOf = sh => Math.max(0, ...sh.rows.flatMap(r => r.cells.map(c => val(c) ?? 0)));
 function matrix(sh) {
@@ -134,20 +136,21 @@ function lastOf(items) {
 function soldBox(it) {
   const a = it.filter(i => O[i.id] && (O[i.id].m30 || O[i.id].planned || O[i.id].since)); if (!a.length) return '';
   const pl = a.filter(i => O[i.id].planned);
-  return `<details class="sold"><summary>${t`판매로 나간 양`}</summary><table class="t s3"><thead><tr><th></th><th>${t`최근 30일`}</th><th>${t`센 뒤 뺀 수`}</th></tr></thead><tbody>${a.map(i => { const o = O[i.id], h = have(i);
-    return `<tr><td>${label(i, full(i))}</td><td><span class="q">${num(o.m30)}</span>${o.rocket30 ? `<span class="last">${t`로켓 ${num(o.rocket30)}`}</span>` : ''}</td><td><span class="q${h && h.base !== null ? '' : ' none'}">${h && h.base !== null ? (h.out ? '−' + num(h.out) : 0) : '–'}</span>${h && h.over ? `<span class="last bad">${t`다시 세어 주세요`}</span>` : ''}</td></tr>`; }).join('')}</tbody></table>
+  return `<details class="sold"><summary>${t`판매로 나간 양`}</summary><table class="t s3"><thead><tr><th></th><th>${t`최근 30일`}</th><th>${t`적은 뒤 판매`}</th></tr></thead><tbody>${a.map(i => { const o = O[i.id], h = have(i);
+    return `<tr><td>${label(i, full(i))}</td><td><span class="q">${num(o.m30)}</span>${o.rocket30 ? `<span class="last">${t`로켓 ${num(o.rocket30)}`}</span>` : ''}</td><td><span class="q${h && h.base !== null ? '' : ' none'}">${h && h.base !== null ? num(h.out) : '–'}</span>${h && h.over ? `<span class="last bad">${t`다시 세어 주세요`}</span>` : ''}</td></tr>`; }).join('')}</tbody></table>
     ${pl.length ? `<p class="msg">${t`쿠팡 로켓으로 곧 나갈 양`}: ${pl.map(i => esc(full(i)) + ' ' + num(O[i.id].planned)).join(', ')}</p>` : ''}</details>`;
 }
 // 빨리 챙길 품목: 1 = 지금 바로, 2 = 곧. 남은 수, 최근 30일 판매 속도, 로켓 발주, 발주 기준으로 정한다
 function need(i) {
   const h = have(i), o = O[i.id] || {}; if (!h) return null;
-  const left = h.n ?? h.pct, days = h.n !== null && o.m30 > 0 ? Math.floor(h.n / (o.m30 / 30)) : null, why = []; let lv = 0;
+  const left = h.left ?? h.pct, days = h.left !== null && o.m30 > 0 ? Math.floor(h.left / (o.m30 / 30)) : null, why = []; let lv = 0;
   const add = (l, w) => { lv = lv ? Math.min(lv, l) : l; why.push(w); };
-  if (h.over) add(1, t`판매가 센 수보다 많아요. 다시 세어 주세요`); else if (left === 0) add(1, t`하나도 없어요`);
-  if (h.n !== null && o.planned > h.n) add(1, t`로켓 발주 ${num(o.planned)}개보다 적어요`);
+  if (h.over) add(1, t`적은 수보다 많이 팔렸어요. 다시 적어 주세요`); else if (left === 0) add(1, t`하나도 없어요`);
+  if (h.left !== null && o.planned > h.left) add(1, t`로켓 발주 ${num(o.planned)}개보다 적어요`);
   if (left > 0 && days !== null && days <= 21) add(days <= 7 ? 1 : 2, t`지금 속도면 약 ${days}일 치예요`);
   if (h.n === null && left > 0 && left <= 20) add(left <= 10 ? 1 : 2, t`${left}%만 남았어요`);
-  if (isLow(i)) add(2, limit(i));
+  if (i.reorder !== null && h.left !== null && h.left < i.reorder) add(2, limit(i));
+  if (lv && h.out && !h.over) why.push(t`판매 빼면 ${num(h.left)}`);
   return lv ? { i, lv, left, text: text(h), why: why.join(' · ') } : null;
 }
 function urgent() {
@@ -163,6 +166,27 @@ function salesNote() {
   const f = D.state.sales_fail, bad = f && f.at > s.at;
   return `<p class="sub">${t`판매는 네이버, 쿠팡, 지마켓 등 매출 자료에서 읽어요. ${time(s.at)}에 읽음.`} ${s.v.away ? t`네이버 창고에서 나가는 N배송은 빼지 않아요(최근 30일 ${num(s.v.away)}개).` : ''}</p>${bad ? `<p class="msg bad">${t`판매 자료를 새로 읽지 못했어요. 마지막으로 읽은 판매까지만 뺐어요`}</p>` : ''}${s.v.left?.length ? `<details><summary>${t`재고 품목과 연결되지 않은 판매 ${s.v.left.length}가지`}</summary><p class="sub" lang="ko">${s.v.left.map(x => `${esc(x.name)} ${num(x.qty)}`).join(', ')}</p></details>` : ''}`;
 }
+// 구성품별 재고: 묶음마다 제목을 달고 종류 수와 아직 안 적은 수를 보여 준다
+function parts(sh) {
+  const a = sh.lists.filter(x => x[2] === 'raw'), n = a.flatMap(x => x[1]); if (!n.length) return '';
+  const no = n.filter(i => !have(i)).length;
+  return `<div class="parts"><h3>${t`구성품별 재고`} <span class="tag">${t`${n.length}가지`}</span>${no ? ` <span class="tag warn">${t`아직 안 적음 ${no}`}</span>` : ''}</h3>${a.map(([k, l]) => `${a.length > 1 || l[0].part ? `<h4>${esc(k)}</h4>` : ''}${list(l)}`).join('')}</div>`;
+}
+// 숫자를 누르면 바로 최종본을 고친다
+function fix(id) {
+  const i = D.items.find(x => x.id === id), s = S[id], d = $('#dlg');
+  d.innerHTML = `<form id="fx"><h2>${esc(word(i.product))} · ${esc(full(i))}</h2><p class="sub">${s ? t`지금 최종 재고 ${s.qty === null ? s.pct + '%' : num(s.qty)} (${day(s.at)} ${esc(s.who)})` : t`아직 적은 적이 없어요`}</p>
+  <div class="f fixq"><span class="l">${t`지금 남은 수`}</span>${inp(i, '', 'qty')}</div><p class="sub" style="margin-top:8px">${t`여기에 적은 수가 최종 재고가 돼요.`}</p>${whoBox()}
+  <div class="btns" style="margin-top:14px"><button class="btn">${t`저장하기`}</button><button type="button" class="btn line" data-a="close">${t`닫기`}</button></div></form>`;
+  d.showModal(); $('input.n', d).focus();
+  $('#fx').onsubmit = async e => {
+    e.preventDefault(); const b = $('.btn', e.target);
+    try {
+      const rows = Object.entries(readForm(e.target)).map(toRow), w = who(); if (!rows.length) throw new Error(t`숫자를 하나 이상 적어 주세요`);
+      b.disabled = true; await api('data', { op: 'count', who: w, source: 'manual', rows }); d.close(); toast(t`저장했어요`); await load(); now();
+    } catch (x) { b.disabled = false; toast(x.message); }
+  };
+}
 function now() {
   const ps = products(), on = ps.includes(product) ? product : '', show = on ? [on] : ps;
   $('#main').innerHTML = `${top_(t`재고 현황`)}${urgent()}
@@ -172,22 +196,25 @@ function now() {
     return `<section class="card"><div class="head"><div><h2>${esc(word(p))}</h2><p class="sub">${esc(lastOf(it))}</p></div><div class="btns"><button class="btn line" data-img="${esc(p)}">${t`이미지로 저장`}</button><button class="btn line" data-print="${esc(p)}">${t`빈 재고표 인쇄`}</button></div></div>
     ${pct ? `<p class="msg">${t`%는 얼마나 차 있는지예요. [품목 설정]에 가득 찼을 때 개수를 적으면 개수로 보여 드려요.`}</p>` : ''}
     ${su ? `<div class="sums" style="grid-template-columns:repeat(${su.length},1fr)">${su.map(([k, v]) => `<div><b>${v === null ? '–' : num(v)}</b><span>${esc(k)}</span></div>`).join('')}</div>` : ''}
-    ${sh.rows.length ? matrix(sh) : ''}${sh.lists.map(([s, a]) => `<h3>${stageName(s)}</h3>${list(a)}`).join('')}${soldBox(it)}
+    ${sh.rows.length ? matrix(sh) : ''}${sh.lists.filter(x => x[2] === 'done').map(([k, a]) => `<h3>${esc(k)}</h3>${list(a)}`).join('')}${parts(sh)}${soldBox(it)}
     ${nv.length ? `<details><summary>${t`스마트스토어에 적힌 재고 (상품 ${nv.length}개)`}</summary><p class="sub">${t`네이버에 적어 둔 수예요. 실제 재고와 다를 수 있어요. ${time(nv[0].at)}에 읽음`}</p><table class="t"><tbody>${nv.map(n => `<tr><td style="font-size:14px">${esc(n.name)}</td><td><span class="q">${n.stock === null ? '–' : num(n.stock)}</span></td></tr>`).join('')}</tbody></table></details>` : ''}</section>`;
   }).join('')}
-  <p class="sub">${t`–는 아직 세지 않은 품목, ‘약’은 어림한 수, ▼는 기준보다 적은 품목이에요. 조립 가능은 뚜껑과 몸체 중 적은 쪽의 수예요.`}</p>${salesNote()}`;
+  <p class="sub">${t`큰 숫자는 직접 적은 최종 재고예요. 숫자를 누르면 바로 고칠 수 있어요. ‘판매 빼면’은 참고 수예요. –는 아직 적지 않은 품목, ‘약’은 앱이 어림한 수, ▼는 기준보다 적은 품목이에요. 조립 가능은 뚜껑과 몸체 중 적은 쪽의 수예요.`}</p>${salesNote()}`;
 }
 
 /* ---------- 숫자 적는 표(직접 적기·사진 확인이 함께 씀) ---------- */
 // 값은 글자로 다룬다: 개수는 "120", 비율은 "50%"
-const inp = (i, v = '') => `<span class="box"><input class="n" type="text" inputmode="numeric" maxlength="7" autocomplete="off" enterkeyhint="next" data-i="${esc(i.id)}" aria-label="${esc(full(i))}" value="${esc(v.replace('%', ''))}"><i>%</i></span>`;
+// u를 주면 그 칸만의 단위 단추(개 ↔ %)가 생긴다
+const uBtn = u => `<button type="button" class="uu" data-uu aria-label="${t`단위 바꾸기`}">${u === 'pct' ? '%' : t`개`}</button>`;
+const inp = (i, v = '', u = '') => `<span class="box"${v.endsWith('%') ? ' data-u="pct"' : u ? ' data-u="qty"' : ''}><input class="n" type="text" inputmode="numeric" maxlength="7" autocomplete="off" enterkeyhint="next" data-i="${esc(i.id)}" aria-label="${esc(full(i))}" value="${esc(v.replace('%', ''))}">${u ? uBtn(v.endsWith('%') ? 'pct' : 'qty') : '<i>%</i>'}</span>`;
 const lastTxt = i => have(i) ? `<span class="last">${t`지난번 ${S[i.id].qty === null ? S[i.id].pct + '%' : num(S[i.id].qty)}`}</span>` : '';
-function form(items, v = {}) {
+function form(items, v = {}, u = '') {
   const sh = shape(items);
   return (sh.rows.length ? `<table class="t" data-c="${sh.cols.length}"><thead><tr><th></th>${sh.cols.map(c => `<th>${esc(word(c))}</th>`).join('')}</tr></thead><tbody>${sh.rows.map(r => `<tr><td>${label(r.first, nm(r.name))}</td>${r.cells.map(c => `<td class="in">${c ? inp(c, v[c.id]) + lastTxt(c) : ''}</td>`).join('')}</tr>`).join('')}</tbody></table>` : '')
-    + sh.lists.map(([s, a]) => `${sh.rows.length || sh.lists.length > 1 ? `<h3>${sh.rows.length && sh.lists.length === 1 ? t`그 밖의 품목` : stageName(s)}</h3>` : ''}<table class="t"><tbody>${a.map(i => `<tr><td>${label(i, nm(i.name))}</td><td class="in">${inp(i, v[i.id])}${lastTxt(i)}</td></tr>`).join('')}</tbody></table>`).join('');
+    + sh.lists.map(([s, a]) => `${sh.rows.length || sh.lists.length > 1 ? `<h3>${sh.rows.length && sh.lists.length === 1 ? t`그 밖의 품목` : esc(s)}</h3>` : ''}<table class="t"><tbody>${a.map(i => `<tr><td>${label(i, nm(i.name))}</td><td class="in">${inp(i, v[i.id], u)}${lastTxt(i)}</td></tr>`).join('')}</tbody></table>`).join('');
 }
-const readForm = f => Object.fromEntries($$('input.n', f).map(e => [e.dataset.i, e.value.replace(/\D/g, '')]).filter(x => x[1] !== '').map(([k, v]) => [k, f.dataset.u === 'pct' ? Math.min(100, +v) + '%' : v]));
+const valOf = (e, u) => { const v = e.value.replace(/\D/g, ''); return v !== '' && (e.closest('.box').dataset.u || u) === 'pct' ? Math.min(100, +v) + '%' : v; };
+const readForm = f => Object.fromEntries($$('input.n[data-i]', f).map(e => [e.dataset.i, valOf(e, f.dataset.u)]).filter(x => x[1] !== ''));
 const toRow = ([item_id, v]) => v.endsWith('%') ? { item_id, pct: parseInt(v) } : { item_id, qty: +v };
 const unitOf = v => Object.values(v).some(x => x.endsWith('%')) ? 'pct' : 'qty';
 const unitPick = u => `<div class="f"><span class="l">${t`어떻게 적나요?`}</span>${pick('u', u, [['qty', t`개수`], ['pct', t`% (찬 정도)`]])}</div>`;
@@ -231,7 +258,7 @@ function write() {
 }
 
 /* ---------- 사진 올리기 ---------- */
-const fresh = () => ({ mode: 'auto', stage: '', product: '', same: true, files: [], vals: {} });
+const fresh = () => ({ mode: 'auto', stage: '', product: '', same: true, files: [], vals: {}, free: [] });
 let P = fresh(), busy = false;
 const clearP = () => { P.files.forEach(f => URL.revokeObjectURL(f.url)); P = fresh(); };
 function photo() {
@@ -268,6 +295,8 @@ function take(p, r) {
   p.error = r.error || ''; if (!r.result) return;
   const x = p.result = r.result; p.mode = x.kind; p.product = x.product || p.product; p.askCol = x.col_unsure;
   p.ai = Object.fromEntries(x.rows.map(i => [i.item_id, i]));
+  // 실물 사진의 어림은 칸에 넣지 않고 참고로만 보여 준다. 손글씨는 사람이 적은 수라 옮겨 적는다
+  if (x.kind === 'count') { p.unit = 'qty'; return; }
   p.vals = Object.fromEntries(x.rows.filter(i => (i.qty ?? i.pct) !== null).map(i => [i.item_id, i.qty === null ? i.pct + '%' : String(i.qty)]));
   p.unit = unitOf(p.vals);
 }
@@ -304,35 +333,66 @@ function review() {
   ${P.error ? `<p class="msg warn">${esc(tr(P.error))}</p>` : x ? `<p class="msg">${esc(x.summary)}</p>` : ''}
   ${x?.unmatched?.length ? `<p class="msg warn">${t`목록에 없는 것: ${esc(x.unmatched.join(', '))}`}</p>` : ''}
   ${D.ai ? `<p style="margin-top:12px"><button class="btn${other ? '' : ' line'}" data-a="reread">${other ? t`이 제품으로 다시 읽기` : x ? t`다시 읽기` : t`숫자 읽기`}</button></p>` : ''}</div>
-  ${p ? `<form class="card" id="rf" data-u="${P.unit || 'qty'}">
+  ${`<form class="card" id="rf" data-u="${P.unit || 'qty'}">
   ${swap ? `<div><span class="l">${t`이 숫자는 무엇의 재고인가요?`}</span>${pick('col', P.askCol ? '' : swap, cols.map(c => [c, word(c)]))}</div>` : ''}
-  ${unitPick(P.unit || 'qty')}${whoBox()}
-  ${read.length ? `<h3>${t`읽은 숫자`}</h3><p class="sub">${count ? t`어림한 수예요. 직접 세어 보고 맞는 수로 고쳤으면 ‘직접 셌어요’를 눌러 주세요. 다음 어림에 보기로 써요.` : t`사진과 같은지 보고, 다르면 고쳐 주세요.`}</p>
+  ${count || !p ? '' : unitPick(P.unit || 'qty')}${count ? `<p class="msg" style="margin:0">${t`사진에서 읽은 수는 참고예요. 여기에 직접 적은 수가 최종 재고가 돼요. 어림잡은 수를 적어도 괜찮아요.`}</p>` : ''}${whoBox()}
+  ${count || !read.length ? freeBox() : ''}
+  ${read.length ? `<h3>${count ? t`사진에서 찾은 품목` : t`읽은 숫자`}</h3><p class="sub">${count ? t`맞는 품목만 수를 적어 주세요. 비워 두면 저장하지 않아요.` : t`사진과 같은지 보고, 다르면 고쳐 주세요.`}</p>
   <table class="t"><tbody>${read.map(i => {
     const r = ai[i.id], bad = r.confidence === '낮음' || (r.qty ?? r.pct) === null;
     return `<tr><td><span class="nm">${sw(i)}<span>${esc(full(i))}</span>${r.confidence === '높음' && !bad ? '' : `<span class="tag ${bad ? 'bad' : 'warn'}">${bad ? t`꼭 확인` : t`확인`}</span>`}</span>
-    ${bad || count ? `<div class="how">${r.low !== null && r.high !== null && r.low !== r.high ? t`${num(r.low)}~${num(r.high)} 사이.` + ' ' : ''}${esc(r.how)}</div>` : ''}${count ? `<label class="chk"><input type="checkbox" data-v="${esc(i.id)}">${t`직접 셌어요`}</label>` : ''}</td><td class="in">${inp(i, P.vals[i.id])}${lastTxt(i)}</td></tr>`;
+    ${count && (r.qty ?? r.pct) !== null ? `<div class="guess">${t`앱 어림 약 ${r.qty === null ? r.pct + '%' : num(r.qty)}`} <button type="button" class="use" data-use="${esc(i.id)}">${t`이 수 넣기`}</button></div>` : ''}${bad || count ? `<div class="how">${r.low !== null && r.high !== null && r.low !== r.high ? t`${num(r.low)}~${num(r.high)} 사이.` + ' ' : ''}${esc(r.how)}</div>` : ''}${count ? `<label class="chk"><input type="checkbox" data-v="${esc(i.id)}" ${P.hand2?.includes(i.id) ? 'checked' : ''}>${t`하나씩 정확히 셌어요 (선택)`}</label>` : ''}</td><td class="in">${inp(i, P.vals[i.id], count ? 'qty' : '')}${lastTxt(i)}</td></tr>`;
   }).join('')}</tbody></table>` : ''}
-  ${rest.length ? (read.length ? `<details><summary>${t`사진에서 못 찾은 품목 ${rest.length}개 적기`}</summary>${form(rest, P.vals)}</details>` : `<h3>${t`사진을 보고 적기`}</h3>${form(rest, P.vals)}`) : ''}
+  ${rest.length ? (read.length ? `<details><summary>${t`사진에서 못 찾은 품목 ${rest.length}개 적기`}</summary>${form(rest, P.vals, count ? 'qty' : '')}</details>` : `<h3>${t`사진을 보고 적기`}</h3>${form(rest, P.vals, count ? 'qty' : '')}`) : ''}
+  ${count || !read.length ? '' : freeBox()}
   <label class="chk" style="margin-top:12px"><input type="checkbox" id="asref">${t`이 사진을 제품 본보기로 기억하기`}</label>
-  <div class="sticky"><button class="btn big">${t`확인했어요. 저장하기`}</button></div></form>` : ''}`;
+  <div class="sticky"><button class="btn big">${t`확인했어요. 저장하기`}</button></div></form>`}`;
+  freeList();
   const f = $('#rf'); if (!f) return;
   f.onsubmit = async e => {
     e.preventDefault(); const b = $('.btn.big', f);
     try {
       if (swap && P.askCol) { $('[data-col]').scrollIntoView({ block: 'center' }); throw new Error(t`무엇의 재고인지 먼저 골라 주세요`); }
       const w = who(), hand = new Set($$('[data-v]', f).filter(c => c.checked).map(c => c.dataset.v));
-      const rows = Object.entries(readForm(f)).map(toRow).map(r => ({ ...r, ai_qty: ai[r.item_id]?.qty ?? null, verified: !count || !ai[r.item_id] || hand.has(r.item_id) }));
+      const own = await freeRows(f); if (!own) return;
+      const rows = Object.entries({ ...readForm(f), ...own }).map(toRow).map(r => ({ ...r, ai_qty: ai[r.item_id]?.qty ?? null, verified: !count || !ai[r.item_id] || hand.has(r.item_id) }));
       if (!rows.length) throw new Error(t`숫자를 하나 이상 적어 주세요`);
       b.disabled = true;
-      const r = await api('data', { op: 'count', who: w, source: count ? 'photo' : 'sheet', photo_id: P.id, product: p, rows });
-      let note = ''; if ($('#asref').checked) await api('data', { op: 'ref_add', product: p, photo_id: P.id }).catch(x => { note = ' ' + x.message; });
-      setProduct(p); clearP(); toast(t`${r.saved}개 품목을 저장했어요` + note); await load(); go('now');
+      const r = await api('data', { op: 'count', who: w, source: count ? 'photo' : 'sheet', photo_id: P.id, product: p || D.items.find(i => i.id === rows[0].item_id).product, rows });
+      let note = ''; if ($('#asref').checked) await api('data', { op: 'ref_add', product: p || D.items.find(i => i.id === rows[0].item_id).product, photo_id: P.id }).catch(x => { note = ' ' + x.message; });
+      setProduct(p || D.items.find(i => i.id === rows[0].item_id).product); clearP(); toast(t`${r.saved}개 품목을 저장했어요` + note); await load(); go('now');
     } catch (x) { b.disabled = false; toast(x.message); }
   };
 }
 // 화면을 다시 그리기 전에 적던 값을 챙긴다
-function stash() { keepWho(); const f = $('#rf'); if (f) { P.vals = readForm(f); P.unit = f.dataset.u; } }
+function stash() { keepWho(); const f = $('#rf'); if (f) { P.vals = readForm(f); P.unit = f.dataset.u; P.free = readFree(f); P.hand2 = $$('[data-v]', f).filter(c => c.checked).map(c => c.dataset.v); } }
+
+/* 제품과 품목 이름을 직접 적는 줄. 목록에 없는 이름이면 물어보고 새 품목으로 만든다 */
+const same = (a, b) => a.replace(/\s/g, '').toLowerCase() === b.replace(/\s/g, '').toLowerCase();
+const findP = s => products().find(p => same(p, s) || same(word(p), s)) || s;
+const freeRow = (r, n) => `<div class="free" data-n="${n}"><input type="text" data-fp list="fpl" maxlength="30" aria-label="${t`제품`}" placeholder="${t`제품`}" value="${esc(r.p)}"><input type="text" data-fn list="fnl${n}" maxlength="40" aria-label="${t`품목 이름`}" placeholder="${t`품목 이름 (예: 빨강 카드)`}" value="${esc(r.n)}"><datalist id="fnl${n}"></datalist>
+  <span class="box" data-u="${r.v.endsWith('%') || r.u === 'pct' ? 'pct' : 'qty'}"><input class="n" data-fq type="text" inputmode="numeric" maxlength="7" autocomplete="off" aria-label="${t`개수`}" placeholder="${t`개수`}" value="${esc(r.v.replace('%', ''))}">${uBtn(r.v.endsWith('%') || r.u === 'pct' ? 'pct' : 'qty')}</span><button type="button" class="btn line" data-fdel="${n}">${t`빼기`}</button></div>`;
+function freeBox() {
+  if (!P.free.length) P.free = [{ p: P.product ? word(P.product) : '', n: '', v: '' }];
+  return `<h3>${t`제품과 개수 직접 적기`}</h3><p class="sub">${t`이름을 적거나 목록에서 고르세요. 목록에 없는 이름도 적을 수 있어요.`}</p><datalist id="fpl">${products().map(p => `<option value="${esc(word(p))}">`).join('')}</datalist>
+  <div id="free">${P.free.map(freeRow).join('')}</div><button type="button" class="btn line" data-a="addfree">${t`한 줄 더 적기`}</button>`;
+}
+function freeList() { $$('.free').forEach(e => { const p = findP($('[data-fp]', e).value.trim()); $('datalist', e).innerHTML = itemsOf(p).map(i => `<option value="${esc(full(i))}">`).join(''); }); }
+const readFree = f => $$('.free', f).map(e => ({ p: $('[data-fp]', e).value.trim(), n: $('[data-fn]', e).value.trim(), v: valOf($('[data-fq]', e), ''), u: $('.box', e).dataset.u }));
+async function freeRows(f) {
+  const a = readFree(f).filter(r => r.n || r.v), out = {}, made = [];
+  for (const r of a) {
+    if (!r.p || !r.n || !r.v) throw new Error(t`직접 적은 줄에 제품, 품목 이름, 개수를 모두 적어 주세요`);
+    r.p = findP(r.p); r.i = itemsOf(r.p).find(i => same(full(i), r.n) || same(i.name + i.col, r.n));
+    if (!r.i && !made.some(m => m.p === r.p && same(m.n, r.n))) made.push(r);
+  }
+  if (new Set(a.map(r => r.i?.id || r.p + '|' + r.n.replace(/\s/g, '').toLowerCase())).size < a.length) throw new Error(t`같은 품목을 두 번 적었어요. 한 줄로 합쳐 주세요`);
+  if (made.length && !confirm(t`목록에 없는 이름이에요. 새 품목으로 만들까요?` + '\n' + made.map(r => `${word(r.p)} · ${r.n}`).join('\n'))) return null;
+  for (const r of made) { const item = { product: r.p, stage: 'raw', name: r.n, col: '', unit: '개', color: '', reorder: null, hint: '', active: true }; r.i = { ...item, full_qty: null, part: '', id: (await api('data', { op: 'item', item })).id }; D.items.push(r.i); }
+  for (const r of a) out[r.i.id] = r.v;
+  return out;
+}
+document.addEventListener('change', e => { if (e.target.matches('[data-fp]')) freeList(); });
 function setCol(c) {
   stash(); const items = itemsOf(P.product, P.stage), move = {};
   for (const id of Object.keys(P.ai)) { const i = items.find(x => x.id === id), to = i && items.find(x => x.name === i.name && x.col === c); if (to) move[id] = to.id; }
@@ -401,7 +461,7 @@ function set() {
   };
 }
 function edit(id) {
-  const i = D.items.find(x => x.id === id) || { product: product || '', stage: 'raw', name: '', col: '', unit: '개', color: '', reorder: null, full_qty: null, hint: '', active: true }, d = $('#dlg');
+  const i = D.items.find(x => x.id === id) || { product: product || '', stage: 'raw', name: '', col: '', unit: '개', color: '', reorder: null, full_qty: null, hint: '', part: '', active: true }, d = $('#dlg');
   const bare = i.name.replace(/^\d+\.? /, '');
   const f = (k, l, v, x = '') => `<label class="f"><span class="l">${l}</span><input type="text" name="${k}" value="${esc(v ?? '')}" ${x}></label>`;
   d.innerHTML = `<form><h2>${id ? t`품목 고치기` : t`품목 더하기`}</h2>
@@ -410,6 +470,7 @@ function edit(id) {
   ${f('name', t`품목 이름 (한국어)`, i.name, 'required maxlength="40"')}${f('ru', t`품목 이름 (러시아어)`, D.terms[bare], 'maxlength="80" lang="ru"')}
   <div class="two">${f('col', t`칸 이름 (선택)`, i.col, `maxlength="20" placeholder="${t`예: 뚜껑`}"`)}${f('unit', t`단위`, i.unit, 'maxlength="10"')}
   ${f('reorder', t`발주 기준`, i.reorder, 'inputmode="numeric" maxlength="7"')}${f('full_qty', t`가득 찼을 때 개수`, i.full_qty, 'inputmode="numeric" maxlength="7"')}</div>
+  ${f('part', t`구성품 묶음 (선택)`, i.part, `maxlength="30" list="ptl" placeholder="${t`예: 포장`}"`)}<datalist id="ptl">${[...new Set(D.items.map(x => x.part).filter(Boolean))].map(x => `<option value="${esc(x)}">`).join('')}</datalist>
   ${f('color', t`색 (선택)`, i.color, 'maxlength="7" placeholder="#D2041C" pattern="#[0-9a-fA-F]{6}"')}
   <label class="f"><span class="l">${t`사진 읽을 때 참고할 글 (선택)`}</span><textarea name="hint" maxlength="300" rows="3" placeholder="${t`예: 파란 통 하나에 500개`}">${esc(i.hint)}</textarea></label>
   <label class="chk" style="margin-top:12px"><input type="checkbox" name="active" ${i.active ? 'checked' : ''}>${t`화면에 보이기`}</label>
@@ -462,11 +523,11 @@ function draw(p) {
     y += 10;
   }
   for (const [s, l] of sh.lists) {
-    T(stageName(s), M, y + 38, 26, { w: 700, c: '#646a72' }); y += 66; line(y - 2, '#1f2328');
+    T(s, M, y + 38, 26, { w: 700, c: '#646a72' }); y += 66; line(y - 2, '#1f2328');
     for (const i of l) { const cy = y + RH / 2; T(nm(i.name), M, cy, 29, { m: 560 }); put(i, W - M - 210, cy); T(limit(i), W - M, cy, 24, { a: 'right', c: '#646a72', m: 190 }); y += RH; line(y - 1); }
     y += 4;
   }
-  T(t`– 아직 세지 않음     약 어림한 수     ▼ 기준보다 적음`, M, H - 36, 22, { c: '#646a72' });
+  T(t`– 아직 적지 않음     약 앱이 어림한 수     ▼ 기준보다 적음`, M, H - 36, 22, { c: '#646a72' });
   return c;
 }
 async function image(p) {
@@ -490,7 +551,7 @@ function printSheet(p, stage) {
   const h = Math.min(14, (272 - 48 - heads * 13) / n).toFixed(2), wide = ru() && sh.lists.length && sh.cols.length < 3;
   $('#sheet').innerHTML = `<h1>${stage ? t`${esc(word(p))} ${stageName(stage)} 재고표` : t`${esc(word(p))} 재고표`}</h1><div class="m"><span>${t`날짜`}</span><span>${t`이름`}</span></div><p class="g">${t`숫자는 칸 안에 크게 하나만 적어 주세요. %로 적어도 돼요(예: 50%). 하나도 없으면 0, 세지 않았으면 비워 두세요.`}</p><div style="--h:${h}mm;--w:${wide ? 88 : sh.cols.length > 2 ? (ru() ? 56 : 48) : 62}mm">
   ${sh.rows.length ? `<table><thead><tr><th>${t`품목`}</th>${sh.cols.map(c => `<th>${esc(word(c))}</th>`).join('')}</tr></thead><tbody>${sh.rows.map(r => `<tr><td>${label(r.first, nm(r.name))}</td>${r.cells.map(c => `<td${c ? '' : ' class="x"'}></td>`).join('')}</tr>`).join('')}</tbody></table>` : ''}
-  ${sh.lists.map(([s, l]) => `<table><thead><tr><th>${stageName(s)}</th><th>${t`수량`}</th></tr></thead><tbody>${l.map(i => `<tr><td>${label(i, nm(i.name))}</td><td></td></tr>`).join('')}</tbody></table>`).join('')}</div>`;
+  ${sh.lists.map(([s, l]) => `<table><thead><tr><th>${esc(s)}</th><th>${t`수량`}</th></tr></thead><tbody>${l.map(i => `<tr><td>${label(i, nm(i.name))}</td><td></td></tr>`).join('')}</tbody></table>`).join('')}</div>`;
   window.print();
 }
 
@@ -509,8 +570,14 @@ document.addEventListener('click', async e => {
   else if ('ws' in a) { keepWho(); wStage = a.ws; mem.set('stage', wStage); write(); }
   else if ('u' in a) {
     const f = $('#wf') || $('#rf'); f.dataset.u = a.u; if (f.id === 'wf') { mem.set('unit', a.u); f.oninput(); } else P.unit = a.u;
+    $$('.box[data-u]', f).forEach(x => { if (!$('.uu', x)) delete x.dataset.u; });
     $$('[data-u]', b.parentElement).forEach(x => x.setAttribute('aria-pressed', x === b));
   }
+  else if ('uu' in a) { const x = b.parentElement, k = x.dataset.u === 'pct' ? 'qty' : 'pct'; x.dataset.u = k; b.textContent = k === 'pct' ? '%' : t`개`; }
+  else if ('use' in a) { const r = P.ai[a.use], x = $(`#rf input[data-i="${CSS.escape(a.use)}"]`), o = x.closest('.box'), k = r.qty === null ? 'pct' : 'qty'; x.value = r.qty ?? r.pct; o.dataset.u = k; $('.uu', o).textContent = k === 'pct' ? '%' : t`개`; }
+  else if ('fix' in a) fix(a.fix);
+  else if ('fdel' in a) { stash(); P.free.splice(+a.fdel, 1); review(); }
+  else if (a.a === 'addfree') { stash(); P.free.push({ p: P.free.at(-1)?.p || '', n: '', v: '' }); const y = scrollY; review(); scrollTo(0, y); $$('[data-fn]').at(-1).focus({ preventScroll: true }); }
   else if ('pm' in a) { keepWho(); P.mode = P.mode === a.pm ? 'auto' : a.pm; photo(); }
   else if ('pp' in a) { keepWho(); P.product = P.product === a.pp ? '' : a.pp; photo(); }
   else if ('same' in a) { keepWho(); P.same = a.same === 'true'; photo(); }
@@ -531,6 +598,7 @@ document.addEventListener('click', async e => {
 });
 // 다른 사람이 저장한 것도 보이게, 이 화면으로 돌아오면 다시 불러온다
 document.addEventListener('visibilitychange', () => { if (!document.hidden && D && tab === 'now' && !$('#login') && !$('#dlg').open) load().then(() => { if (tab === 'now') now(); }).catch(() => {}); });
+$('#dlg').addEventListener('close', () => { $('#dlg').innerHTML = ''; });
 async function start() { await load(); go('now'); }
 // 전용 링크(#k=열쇠)로 열면 비밀번호 없이 바로 들어간다
 const linkKey = /^#k=([\w-]{32,})$/.exec(location.hash)?.[1];
